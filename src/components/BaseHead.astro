@@ -4,8 +4,8 @@ import { sitePath } from "@/utils/paths";
 import "@/styles/global.css";
 
 type Props = PageMetadata;
-const { title, description = siteConfig.description, article, noIndex } = Astro.props;
-const pageTitle = title ? `${title} | ${siteConfig.title}` : siteConfig.title;
+const { title, fullTitle, description = siteConfig.description, article, noIndex } = Astro.props;
+const pageTitle = fullTitle ?? (title ? `${title} | ${siteConfig.title}` : siteConfig.title);
 const site = Astro.site ?? Astro.url;
 const canonical = new URL(Astro.url.pathname, site);
 const socialImage = new URL(sitePath("social-card.png"), site);

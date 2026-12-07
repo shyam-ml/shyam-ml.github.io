@@ -6,6 +6,7 @@ export { profile };
 
 export interface PageMetadata {
   title?: string;
+  fullTitle?: string;
   description?: string;
   noIndex?: boolean;
   article?: {
@@ -18,9 +19,14 @@ export interface PageMetadata {
 
 export const siteConfig = {
   title: profile.name,
-  author: profile.name,
+  author: profile.publicationName,
   description:
     "Shyam Sundar, computer science Ph.D. candidate at Missouri S&T, studies continuous-time generative modeling, flow matching, and learning under distribution shift.",
+  homepage: {
+    fullTitle: `${profile.publicationName} | Machine Learning Researcher`,
+    description:
+      "Computer Science Ph.D. candidate at Missouri S&T. Research in flow matching, generative modeling, anomaly detection, foundation models, and explainable AI.",
+  },
   lang: "en-US",
   ogLocale: "en_US",
   date: {
@@ -30,6 +36,7 @@ export const siteConfig = {
   title: string;
   author: string;
   description: string;
+  homepage: Required<Pick<PageMetadata, "fullTitle" | "description">>;
   lang: string;
   ogLocale: string;
   date: { options: Intl.DateTimeFormatOptions };

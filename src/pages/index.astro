@@ -8,7 +8,7 @@ import ResearchInterests from "@/components/ui/ResearchInterests.astro";
 import SectionHeading from "@/components/ui/SectionHeading.astro";
 import { getAllPosts, getNews, getPublications } from "@/data/content";
 import Base from "@/layouts/Base.astro";
-import { profile } from "@/site.config";
+import { profile, siteConfig } from "@/site.config";
 import { sitePath } from "@/utils/paths";
 
 const [publications, posts, news] = await Promise.all([
@@ -20,7 +20,7 @@ const selected = publications.filter(({ data }) => data.featured).slice(0, 3);
 const { localPart, domain } = profile.contact.email;
 ---
 
-<Base>
+<Base {...siteConfig.homepage}>
   <div class:list={["home-hero", { "home-hero--with-photo": profile.photo }]}>
     {profile.photo && (
       <div class:list={["profile-photo", { "profile-photo--cropped": profile.photo.crop }]}
