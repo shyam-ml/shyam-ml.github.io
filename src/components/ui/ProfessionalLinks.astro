@@ -12,5 +12,5 @@ const { includeCv = false, class: className } = Astro.props;
 
 <ul class:list={["professional-links", className]} aria-label="Professional links" role="list">
   {profile.socialLinks.map(({ label, url }) => <li><ExternalLink href={url}>{label}</ExternalLink></li>)}
-  {includeCv && <li><a href={sitePath("cv/")}>Curriculum vitae <span aria-hidden="true">→</span></a></li>}
+  {includeCv && <li><a href={sitePath("cv/")}>CV&nbsp;<span aria-hidden="true">→</span></a></li>}
 </ul>
