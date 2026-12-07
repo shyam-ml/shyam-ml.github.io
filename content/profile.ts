@@ -56,6 +56,7 @@ export const profile = {
   ],
   socialLinks: [
     { label: "Google Scholar", url: "https://scholar.google.com/citations?user=qYXDhTEAAAAJ&hl=en" },
+    { label: "alphaXiv", url: "https://www.alphaxiv.org/@shyam-sundar-saravanan" },
     { label: "GitHub", url: "https://github.com/shyam1998" },
     { label: "LinkedIn", url: "https://www.linkedin.com/in/shyam-sundar-saravanan/" },
   ],
