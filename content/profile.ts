@@ -17,8 +17,9 @@ export const profile = {
   publicationName: "Shyam Sundar Saravanan",
   position: "Computer Science Ph.D. Candidate",
   affiliation: "Missouri University of Science and Technology",
+  affiliationUrl: "https://www.mst.edu/",
   photo: {
-    path: "images/shyam-sundar-portrait.png",
+    path: "images/shyam-sundar-portrait.webp",
     alt: "Portrait of Shyam Sundar in a navy suit",
     width: 853,
     height: 1844,

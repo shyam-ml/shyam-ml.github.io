@@ -20,7 +20,7 @@ const selected = publications.filter(({ data }) => data.featured).slice(0, 3);
 const { localPart, domain } = profile.contact.email;
 ---
 
-<Base {...siteConfig.homepage}>
+<Base {...siteConfig.homepage} profilePage>
   <div class:list={["home-hero", { "home-hero--with-photo": profile.photo }]}>
     {profile.photo && (
       <div class:list={["profile-photo", { "profile-photo--cropped": profile.photo.crop }]}

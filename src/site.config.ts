@@ -9,6 +9,7 @@ export interface PageMetadata {
   fullTitle?: string;
   description?: string;
   noIndex?: boolean;
+  profilePage?: boolean;
   article?: {
     published: string;
     updated: string | undefined;
