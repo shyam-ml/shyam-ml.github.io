@@ -1,4 +1,5 @@
 ---
+import interFont from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import { siteConfig, type PageMetadata } from "@/site.config";
 import { sitePath } from "@/utils/paths";
 import { blogPostingData, profilePageData } from "@/utils/structured-data";
@@ -24,6 +25,7 @@ const jsonLd = structuredData && JSON.stringify(structuredData).replaceAll("<", 
 
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preload" href={interFont} as="font" type="font/woff2" crossorigin="anonymous" />
 <title>{pageTitle}</title>
 <meta name="description" content={description} />
 <meta name="author" content={siteConfig.author} />
