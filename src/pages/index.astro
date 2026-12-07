@@ -1,8 +1,7 @@
 ---
-import FormattedDate from "@/components/FormattedDate.astro";
+import NewsList from "@/components/NewsList.astro";
 import PublicationEntry from "@/components/PublicationEntry.astro";
 import NoteList from "@/components/blog/NoteList.astro";
-import ExternalLink from "@/components/ui/ExternalLink.astro";
 import ProfessionalLinks from "@/components/ui/ProfessionalLinks.astro";
 import ResearchInterests from "@/components/ui/ResearchInterests.astro";
 import SectionHeading from "@/components/ui/SectionHeading.astro";
@@ -17,6 +16,8 @@ const [publications, posts, news] = await Promise.all([
   getNews(),
 ]);
 const selected = publications.filter(({ data }) => data.featured).slice(0, 3);
+const recentNews = news.slice(0, 5);
+const olderNews = news.slice(recentNews.length);
 const { localPart, domain } = profile.contact.email;
 ---
 
@@ -63,20 +64,16 @@ const { localPart, domain } = profile.contact.email;
     </section>
   )}
 
-  {news.length > 0 && (
+  {recentNews.length > 0 && (
     <section class="home-section" aria-labelledby="news">
       <SectionHeading id="news" title="News" />
-      <ul class="entry-list news-list" role="list">
-        {news.slice(0, 4).map(({ data }) => (
-          <li class="list-entry news-entry">
-            <FormattedDate class="metadata" date={data.date} />
-            <div>
-              <p>{data.title}</p>
-              {data.url && <ExternalLink class="text-link" href={data.url}>{data.linkLabel ?? "Details"}</ExternalLink>}
-            </div>
-          </li>
-        ))}
-      </ul>
+      <NewsList entries={recentNews} />
+      {olderNews.length > 0 && (
+        <details class="news-archive">
+          <summary class="text-link">Older news</summary>
+          <NewsList entries={olderNews} />
+        </details>
+      )}
     </section>
   )}
 

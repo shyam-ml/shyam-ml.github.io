@@ -3,6 +3,12 @@ import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 
 const date = z.union([z.iso.date(), z.date()]).transform((value) => new Date(value));
+const newsDate = z.union([
+  z.iso.date(),
+  z.string().regex(/^(?!0000)\d{4}(?:-(?:0[1-9]|1[0-2]))?$/, "Use YYYY, YYYY-MM, or YYYY-MM-DD."),
+  z.int().min(1000).max(9999).transform(String),
+  z.date().transform((value) => value.toISOString().slice(0, 10)),
+]);
 const tags = z.array(z.string().trim().min(1)).default([]).transform((values) =>
   [...new Set(values.map((value) => value.toLowerCase()))],
 );
@@ -68,12 +74,17 @@ const news = defineCollection({
   loader: glob({ base: "./content/news", pattern: "**/*.md" }),
   schema: z.object({
     title: label,
-    date,
+    date: newsDate,
     kind: z.enum(["acceptance", "presentation", "milestone", "announcement", "professional"]),
+    scheduled: z.boolean().default(false),
+    links: z.array(z.object({ url: link, label })).default([]),
     url: link.optional(),
     linkLabel: label.optional(),
     draft: z.boolean().default(false),
-  }),
+  }).transform(({ url, linkLabel, links, ...entry }) => ({
+    ...entry,
+    links: url ? [{ url, label: linkLabel ?? "Details" }, ...links] : links,
+  })),
 });
 
 export const collections = { post, publication, news };

@@ -378,9 +378,9 @@ code, pre, kbd { font-family: var(--font-mono); }
 }
 .publication-entry { grid-template-columns: 6.25rem minmax(0, 1fr); }
 .news-entry { grid-template-columns: 7rem minmax(0, 1fr); }
-.news-entry time { padding-top: 0.27rem; }
 .news-entry p { color: var(--ink-secondary); }
-.news-entry a { margin-top: 0.25rem; }
+.news-archive { margin-top: 0.5rem; }
+.news-archive summary { display: list-item; width: fit-content; padding-block: 0.55rem; }
 .entry-meta {
   display: flex;
   flex-direction: column;

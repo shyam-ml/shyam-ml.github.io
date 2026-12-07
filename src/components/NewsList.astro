@@ -1,0 +1,30 @@
+---
+import type { CollectionEntry } from "astro:content";
+import FormattedDate from "./FormattedDate.astro";
+import ExternalLink from "./ui/ExternalLink.astro";
+
+interface Props { entries: CollectionEntry<"news">[] }
+const { entries } = Astro.props;
+const today = new Date().toISOString().slice(0, 10);
+---
+
+<ul class="entry-list news-list" role="list">
+  {entries.map(({ data }) => (
+    <li class="list-entry news-entry">
+      <div class="entry-meta metadata">
+        <FormattedDate date={data.date} />
+        {data.scheduled && (
+          <span class="status">{data.date >= today.slice(0, data.date.length) ? "Upcoming" : "Scheduled"}</span>
+        )}
+      </div>
+      <div>
+        <p>{data.title}</p>
+        {data.links.length > 0 && (
+          <div class="entry-links">
+            {data.links.map(({ url, label }) => <ExternalLink href={url}>{label}</ExternalLink>)}
+          </div>
+        )}
+      </div>
+    </li>
+  ))}
+</ul>

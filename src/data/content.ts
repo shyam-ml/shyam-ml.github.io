@@ -19,7 +19,7 @@ export async function getPublications({ includeDrafts = import.meta.env.DEV } = 
 
 export async function getNews() {
   const news = await getCollection("news", ({ data }) => !data.draft);
-  return news.sort((a, b) => +b.data.date - +a.data.date);
+  return news.sort((a, b) => b.data.date.localeCompare(a.data.date) || a.id.localeCompare(b.id));
 }
 
 export function postPath(id: string) {
