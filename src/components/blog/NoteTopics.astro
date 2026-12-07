@@ -1,0 +1,26 @@
+---
+import { groupNotes, noteTopics, noteTopicLabels, topicPath } from "@/data/content";
+
+interface Props { groups: ReturnType<typeof groupNotes> }
+const { groups } = Astro.props;
+---
+
+<nav class="note-topics" id="browse-notes" aria-label="Browse notes" tabindex="-1" data-pagefind-ignore="all">
+  {noteTopics.map((section) => {
+    const entries = [...groups[section]];
+    if (section !== "archives") entries.sort(([a], [b]) => a.localeCompare(b));
+    return entries.length > 0 && (
+      <section class="note-topic-group" aria-labelledby={`browse-${section}`}>
+        <h2 class="metadata" id={`browse-${section}`}>{noteTopicLabels[section]}</h2>
+        <ul role="list">
+          {entries.map(([label, posts]) => (
+            <li><a href={topicPath(section, label)}>
+              <span>{label}</span>
+              <span class="metadata">{posts.length}<span class="sr-only"> {posts.length === 1 ? "note" : "notes"}</span></span>
+            </a></li>
+          ))}
+        </ul>
+      </section>
+    );
+  })}
+</nav>

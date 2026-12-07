@@ -1,0 +1,14 @@
+---
+interface Props {
+  kind: "definition" | "theorem" | "lemma" | "proposition" | "proof" | "remark";
+  title?: string;
+}
+
+const { kind, title } = Astro.props;
+const label = kind.charAt(0).toUpperCase() + kind.slice(1);
+---
+
+<div class="math-statement" data-kind={kind}>
+  <p class="math-statement-label"><strong>{label}</strong>{title && <span> · {title}</span>}</p>
+  <div class="math-statement-body"><slot /></div>
+</div>

@@ -1,0 +1,91 @@
+---
+import FormattedDate from "@/components/FormattedDate.astro";
+import PublicationEntry from "@/components/PublicationEntry.astro";
+import NoteList from "@/components/blog/NoteList.astro";
+import ExternalLink from "@/components/ui/ExternalLink.astro";
+import ProfessionalLinks from "@/components/ui/ProfessionalLinks.astro";
+import ResearchInterests from "@/components/ui/ResearchInterests.astro";
+import SectionHeading from "@/components/ui/SectionHeading.astro";
+import { getAllPosts, getNews, getPublications } from "@/data/content";
+import Base from "@/layouts/Base.astro";
+import { profile } from "@/site.config";
+import { sitePath } from "@/utils/paths";
+
+const [publications, posts, news] = await Promise.all([
+  getPublications({ includeDrafts: false }),
+  getAllPosts({ includeDrafts: false }),
+  getNews(),
+]);
+const selected = publications.filter(({ data }) => data.featured).slice(0, 3);
+const { localPart, domain } = profile.contact.email;
+---
+
+<Base>
+  <div class:list={["home-hero", { "home-hero--with-photo": profile.photo }]}>
+    {profile.photo && (
+      <div class:list={["profile-photo", { "profile-photo--cropped": profile.photo.crop }]}
+        style={profile.photo.crop && {
+          aspectRatio: profile.photo.crop.aspectRatio,
+          "--photo-position": profile.photo.crop.objectPosition,
+          "--photo-zoom": profile.photo.crop.zoom ?? 1,
+        }}>
+        <img src={sitePath(profile.photo.path)} alt={profile.photo.alt}
+          width={profile.photo.width} height={profile.photo.height} decoding="async" />
+      </div>
+    )}
+    <div class="hero-bio">
+      <p class="metadata hero-role">{profile.position}</p>
+      <div class="hero-identity">
+        <h1>{profile.givenName} <em>{profile.familyName}</em></h1>
+        <p class="hero-affiliation">{profile.affiliation}</p>
+      </div>
+      <div class="hero-description">
+        <div class="hero-intro">{profile.introduction.map((paragraph) => <p>{paragraph}</p>)}</div>
+        <ProfessionalLinks includeCv class="hero-links" />
+        <p class="hero-email">
+          E-mail: <a href={`mailto:${localPart}@${domain}`}>{localPart} &lt;at&gt; {domain}</a>
+        </p>
+      </div>
+    </div>
+    <div class="hero-aside">
+      <ResearchInterests />
+    </div>
+  </div>
+
+  {selected.length > 0 && (
+    <section class="home-section" aria-labelledby="selected-publications">
+      <SectionHeading id="selected-publications" title="Selected publications">
+        <a class="text-link" href={sitePath("publications/")}>All publications <span aria-hidden="true">→</span></a>
+      </SectionHeading>
+      <ul class="entry-list" role="list">
+        {selected.map((publication) => <li><PublicationEntry {publication} compact /></li>)}
+      </ul>
+    </section>
+  )}
+
+  {news.length > 0 && (
+    <section class="home-section" aria-labelledby="news">
+      <SectionHeading id="news" title="News" />
+      <ul class="entry-list news-list" role="list">
+        {news.slice(0, 4).map(({ data }) => (
+          <li class="list-entry news-entry">
+            <FormattedDate class="metadata" date={data.date} />
+            <div>
+              <p>{data.title}</p>
+              {data.url && <ExternalLink class="text-link" href={data.url}>{data.linkLabel ?? "Details"}</ExternalLink>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {posts.length > 0 && (
+    <section class="home-section" aria-labelledby="recent-notes">
+      <SectionHeading id="recent-notes" title="Recent notes">
+        <a class="text-link" href={sitePath("notes/")}>All notes <span aria-hidden="true">→</span></a>
+      </SectionHeading>
+      <NoteList posts={posts.slice(0, 3)} />
+    </section>
+  )}
+</Base>

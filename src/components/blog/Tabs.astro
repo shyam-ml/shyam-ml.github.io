@@ -1,0 +1,71 @@
+---
+interface Props { label: string }
+const { label } = Astro.props;
+---
+
+<article-tabs class="article-tabs">
+  <div class="article-tab-list" role="tablist" aria-label={label} hidden></div>
+  <slot />
+</article-tabs>
+
+<script>
+  let nextId = 0;
+
+  class ArticleTabs extends HTMLElement {
+    connectedCallback() {
+      const list = this.querySelector<HTMLElement>(":scope > .article-tab-list");
+      const panels = Array.from(this.querySelectorAll<HTMLElement>(":scope > .article-tab-panel"));
+      if (!list || !list.hidden || panels.length < 2) return;
+
+      const id = `article-tabs-${++nextId}`;
+      const buttons = panels.map((panel, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.id = `${id}-tab-${index}`;
+        button.textContent = panel.dataset.label ?? "";
+        button.setAttribute("role", "tab");
+
+        panel.id = `${id}-panel-${index}`;
+        panel.tabIndex = 0;
+        panel.setAttribute("role", "tabpanel");
+        panel.setAttribute("aria-labelledby", button.id);
+        button.setAttribute("aria-controls", panel.id);
+        panel.querySelector<HTMLElement>(".article-tab-title")?.setAttribute("hidden", "");
+        list.append(button);
+        return button;
+      });
+
+      function activate(index: number, moveFocus = false) {
+        buttons.forEach((button, current) => {
+          const selected = current === index;
+          button.tabIndex = selected ? 0 : -1;
+          button.setAttribute("aria-selected", String(selected));
+          const panel = panels[current];
+          if (panel) panel.hidden = !selected;
+        });
+        if (moveFocus) buttons[index]?.focus();
+      }
+
+      buttons.forEach((button, index) => {
+        button.addEventListener("click", () => activate(index));
+        button.addEventListener("keydown", (event) => {
+          const last = buttons.length - 1;
+          const destinations: Record<string, number> = {
+            Home: 0,
+            End: last,
+            ArrowLeft: index === 0 ? last : index - 1,
+            ArrowRight: index === last ? 0 : index + 1,
+          };
+          const destination = destinations[event.key];
+          if (destination === undefined) return;
+          event.preventDefault();
+          activate(destination, true);
+        });
+      });
+
+      activate(0);
+      list.hidden = false;
+    }
+  }
+  customElements.define("article-tabs", ArticleTabs);
+</script>

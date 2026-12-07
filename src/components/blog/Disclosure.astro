@@ -1,0 +1,9 @@
+---
+interface Props { summary: string; open?: boolean }
+const { summary, open = false } = Astro.props;
+---
+
+<details class="article-disclosure" {open}>
+  <summary>{summary}</summary>
+  <div class="prose"><slot /></div>
+</details>

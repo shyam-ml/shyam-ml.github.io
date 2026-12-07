@@ -1,0 +1,33 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { render } from "astro:content";
+import { getAllPosts } from "@/data/content";
+import Article from "@/layouts/Article.astro";
+import { readingMinutes } from "@/utils/reading-time";
+
+export async function getStaticPaths() {
+  const posts = await getAllPosts();
+  const published = posts.filter(({ data }) => !data.draft);
+  const positions = new Map(published.map(({ id }, index) => [id, index]));
+  return posts.map((post) => {
+    const position = positions.get(post.id);
+    return {
+      params: { slug: post.id },
+      props: {
+        post,
+        newer: position === undefined ? undefined : published[position - 1],
+        older: position === undefined ? undefined : published[position + 1],
+      },
+    };
+  });
+}
+
+type Post = CollectionEntry<"post">;
+interface Props { post: Post; newer: Post | undefined; older: Post | undefined }
+const { post, newer, older } = Astro.props;
+const { Content, headings } = await render(post);
+---
+
+<Article data={post.data} minutes={readingMinutes(post.body)} {headings} {newer} {older}>
+  <Content />
+</Article>

@@ -1,0 +1,14 @@
+---
+import ExternalLink from "@/components/ui/ExternalLink.astro";
+import { profile } from "@/site.config";
+import { sitePath } from "@/utils/paths";
+import Wordmark from "./Wordmark.astro";
+---
+
+<footer class="wrap site-footer">
+  <p><Wordmark class="footer-wordmark" /> <span aria-hidden="true">·</span> {profile.affiliation}</p>
+  <ul class="footer-links" role="list">
+    {profile.socialLinks.map((link) => <li><ExternalLink href={link.url}>{link.label}</ExternalLink></li>)}
+    <li><a href={sitePath("rss.xml")}>RSS</a></li>
+  </ul>
+</footer>

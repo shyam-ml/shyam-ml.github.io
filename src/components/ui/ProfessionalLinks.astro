@@ -1,0 +1,16 @@
+---
+import ExternalLink from "./ExternalLink.astro";
+import { profile } from "@/site.config";
+import { sitePath } from "@/utils/paths";
+
+interface Props {
+  includeCv?: boolean;
+  class?: string;
+}
+const { includeCv = false, class: className } = Astro.props;
+---
+
+<ul class:list={["professional-links", className]} aria-label="Professional links" role="list">
+  {profile.socialLinks.map(({ label, url }) => <li><ExternalLink href={url}>{label}</ExternalLink></li>)}
+  {includeCv && <li><a href={sitePath("cv/")}>Curriculum vitae <span aria-hidden="true">→</span></a></li>}
+</ul>

@@ -1,0 +1,65 @@
+---
+title: Article layout check
+description: Development fixture for typography, mathematical notation, and code highlighting.
+publishDate: 2026-12-06
+category: layout checks
+tags: [layout check]
+references:
+  - id: astro-markdown
+    title: Markdown in Astro
+    url: https://docs.astro.build/en/guides/markdown-content/
+draft: true
+---
+
+import Figure from "@/components/ui/Figure.astro";
+import MathStatement from "@/components/blog/MathStatement.astro";
+import Disclosure from "@/components/blog/Disclosure.astro";
+import Tabs from "@/components/blog/Tabs.astro";
+import Tab from "@/components/blog/Tab.astro";
+
+## Mathematical notation
+
+Inline math $x(t)$ and a display equation share the article’s text color.[^math]
+
+$$
+\frac{\mathrm{d}x}{\mathrm{d}t} = v_t(x)
+$$
+
+<MathStatement kind="definition" title="Display example">
+  <p>This block previews the formatting for a named mathematical statement.</p>
+</MathStatement>
+
+<MathStatement kind="proof">
+  <p>This block previews the quieter treatment for a proof.</p>
+</MathStatement>
+
+## Code and figures
+
+```ts
+const sample = (time: number) => ({ time });
+```
+
+<Figure caption="Figure caption and container preview.">
+  <div class="metadata" aria-hidden="true" style="padding: 2rem; text-align: center;">Figure area</div>
+</Figure>
+
+> Block quotation preview.
+
+### Interactive components
+
+<Disclosure summary="Show details">
+  <p>Additional explanation can be expanded without JavaScript.</p>
+</Disclosure>
+
+<Tabs label="Example formats">
+  <Tab label="Input">
+    <p>Input panel for keyboard and touch testing.</p>
+  </Tab>
+  <Tab label="Output">
+    <p>Output panel for keyboard and touch testing.</p>
+  </Tab>
+</Tabs>
+
+See the [Astro Markdown guide](#ref-astro-markdown) for the source format.
+
+[^math]: Development-only footnote. Follow the return link to go back to the reference.

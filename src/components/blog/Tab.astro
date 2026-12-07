@@ -1,0 +1,9 @@
+---
+interface Props { label: string }
+const { label } = Astro.props;
+---
+
+<div class="article-tab-panel" data-label={label}>
+  <p class="article-tab-title"><strong>{label}</strong></p>
+  <div class="prose"><slot /></div>
+</div>

@@ -1,0 +1,9 @@
+---
+import ButtonLink from "@/components/ui/ButtonLink.astro";
+import Page from "@/layouts/Page.astro";
+import { sitePath } from "@/utils/paths";
+---
+
+<Page title="Page not found" description="The requested page could not be found." noIndex>
+  <ButtonLink href={sitePath("/")} variant="primary">Return home</ButtonLink>
+</Page>

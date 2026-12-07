@@ -1,0 +1,38 @@
+---
+import type { CollectionEntry } from "astro:content";
+import NoteList from "@/components/blog/NoteList.astro";
+import SectionHeading from "@/components/ui/SectionHeading.astro";
+import { getAllPosts, groupNotes, noteTopics, topicSegment, type NoteTopic } from "@/data/content";
+import Page from "@/layouts/Page.astro";
+import { sitePath } from "@/utils/paths";
+
+interface Props {
+  topic: string;
+  taxonomy: NoteTopic;
+  posts: CollectionEntry<"post">[];
+}
+
+export async function getStaticPaths() {
+  const groups = groupNotes(await getAllPosts());
+  return noteTopics.flatMap((taxonomy) => [...groups[taxonomy]].map(([topic, posts]) => ({
+    params: { taxonomy, topic: topicSegment(topic) },
+    props: { topic, taxonomy, posts },
+  })));
+}
+
+const { topic, taxonomy, posts } = Astro.props;
+const headings = {
+  tags: "Tagged notes",
+  categories: "Notes in this category",
+  archives: "Notes from this year",
+};
+const title = taxonomy === "archives" ? `${topic} archive` : topic;
+---
+
+<Page {title} noIndex={posts.every(({ data }) => data.draft)}>
+  <a class="text-link" slot="heading-actions" href={sitePath("notes/")}>← Browse all notes</a>
+  <section aria-labelledby="filtered-notes">
+    <SectionHeading id="filtered-notes" title={headings[taxonomy]} />
+    <NoteList {posts} />
+  </section>
+</Page>

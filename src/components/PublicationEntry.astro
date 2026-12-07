@@ -1,0 +1,61 @@
+---
+import type { CollectionEntry } from "astro:content";
+import BibTeX from "@/components/ui/BibTeX.astro";
+import ExternalLink from "@/components/ui/ExternalLink.astro";
+import Tags from "@/components/ui/Tags.astro";
+import { profile } from "@/site.config";
+
+interface Props {
+  publication: CollectionEntry<"publication">;
+  compact?: boolean;
+  heading?: "h2" | "h3";
+}
+const { publication: { id, data }, compact = false, heading: Heading = "h3" } = Astro.props;
+const statusLabels = {
+  published: "Published",
+  accepted: "Accepted",
+  preprint: "Preprint",
+  "under-review": "Under review",
+};
+const { acceptanceRate, coreRank, impactFactor } = data;
+const rates = acceptanceRate && [acceptanceRate.percent, acceptanceRate.upperPercent]
+  .filter((rate) => rate !== undefined).join("–");
+const doiUrl = data.doi && `https://doi.org/${data.doi}`;
+---
+
+<article class="list-entry publication-entry">
+  <div class="entry-meta metadata">
+    {data.date ? <time datetime={data.date.toISOString().slice(0, 10)}>{data.year}</time> : <span>{data.year}</span>}
+    <span class="status" data-status={data.status}>{statusLabels[data.status]}</span>
+    {data.draft && <span class="status" data-status="draft">Draft</span>}
+  </div>
+  <div class="entry-body">
+    <Heading class="publication-title" id={`publication-${id}`}>{data.title}</Heading>
+    <p class="entry-authors">{data.authors.map((author, index) => (
+      <>{index > 0 && ", "}{author === profile.publicationName ? <strong>{author}</strong> : author}</>
+    ))}</p>
+    <p class="entry-venue">{data.venue}{data.venueAbbreviation && ` (${data.venueAbbreviation})`}</p>
+    {(!compact && (acceptanceRate || coreRank || impactFactor)) && (
+      <ul class="publication-metrics metadata" aria-label="Venue metrics" role="list">
+        {acceptanceRate && <li><a href={acceptanceRate.source}>{rates}% conference acceptance</a></li>}
+        {coreRank && <li><a href={coreRank.source}>{coreRank.edition} {coreRank.rank}</a></li>}
+        {impactFactor && <li><a href={impactFactor.source}>{impactFactor.year} Journal Impact Factor {impactFactor.value}</a></li>}
+      </ul>
+    )}
+    {(data.paperUrl || data.arxivUrl || (!compact && (doiUrl || data.codeUrl))) && (
+      <div class="entry-links">
+        {data.paperUrl && <ExternalLink href={data.paperUrl} label={`Paper: ${data.title}`}>Paper</ExternalLink>}
+        {data.arxivUrl && <ExternalLink href={data.arxivUrl} label={`arXiv: ${data.title}`}>arXiv</ExternalLink>}
+        {!compact && doiUrl && <ExternalLink href={doiUrl} label={`DOI ${data.doi}: ${data.title}`}>DOI</ExternalLink>}
+        {!compact && data.codeUrl && <ExternalLink href={data.codeUrl} label={`Code: ${data.title}`}>Code</ExternalLink>}
+      </div>
+    )}
+    {!compact && (
+      <>
+        <Tags tags={data.tags} />
+        {data.abstract && <details class="publication-detail"><summary>Abstract summary</summary><p>{data.abstract}</p></details>}
+        {data.bibtex && <BibTeX citation={data.bibtex} label={data.bibtexSource === "arxiv" ? "BibTeX (arXiv)" : "BibTeX"} paperTitle={data.title} />}
+      </>
+    )}
+  </div>
+</article>

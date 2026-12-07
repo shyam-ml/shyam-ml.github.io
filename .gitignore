@@ -1,0 +1,37 @@
+# build output
+dist/
+.output/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+
+# environment variables
+.env
+.env.*
+!.env.example
+
+# macOS-specific files
+.DS_Store
+
+# misc
+*.pem
+*.key
+*.p12
+*.pfx
+.cache
+.astro
+# Private materials and local verification output
+*.[pP][dD][fF]
+!/public/cv/shyam-sundar-cv.pdf
+/private/
+/references/
+/manuscripts/
+/experiments/
+/review/

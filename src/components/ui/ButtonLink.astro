@@ -1,0 +1,15 @@
+---
+import ExternalLink from "./ExternalLink.astro";
+
+interface Props {
+  href: string;
+  variant?: "primary" | "secondary";
+  external?: boolean;
+}
+const { href, variant = "secondary", external = false } = Astro.props;
+const classes = `button-link button-link--${variant}`;
+---
+
+{external
+  ? <ExternalLink href={href} class={classes}><slot /></ExternalLink>
+  : <a href={href} class={classes}><slot /></a>}

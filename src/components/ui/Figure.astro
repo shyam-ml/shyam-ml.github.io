@@ -1,0 +1,12 @@
+---
+interface Props {
+  caption?: string;
+  id?: string;
+}
+const { caption, id } = Astro.props;
+---
+
+<figure class="card figure" {id}>
+  <slot />
+  {(caption || Astro.slots.has("caption")) && <figcaption><slot name="caption">{caption}</slot></figcaption>}
+</figure>

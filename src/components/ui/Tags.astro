@@ -1,0 +1,18 @@
+---
+import { topicPath } from "@/data/content";
+
+interface Props {
+  tags: string[];
+  linked?: boolean;
+  indexed?: boolean;
+}
+const { tags, linked = false, indexed = false } = Astro.props;
+---
+
+{tags.length > 0 && (
+  <ul class="tags" aria-label="Tags" role="list">
+    {tags.map((tag) => <li>
+      {linked ? <a class="tag" href={topicPath("tags", tag)} data-pagefind-filter={indexed ? "tag" : undefined}>{tag}</a> : <span class="tag">{tag}</span>}
+    </li>)}
+  </ul>
+)}

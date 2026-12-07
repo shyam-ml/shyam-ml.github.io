@@ -1,0 +1,31 @@
+---
+import NoteList from "@/components/blog/NoteList.astro";
+import NotesSearch from "@/components/blog/NotesSearch.astro";
+import NoteTopics from "@/components/blog/NoteTopics.astro";
+import SectionHeading from "@/components/ui/SectionHeading.astro";
+import { getAllPosts, groupNotes } from "@/data/content";
+import Page from "@/layouts/Page.astro";
+import { sitePath } from "@/utils/paths";
+
+const posts = await getAllPosts();
+const groups = groupNotes(posts);
+---
+
+<Page title="Notes" description="Technical and personal writing on machine learning, mathematics, and research practice.">
+  <div class="notes-actions" slot="heading-actions">
+    {posts.some(({ data }) => !data.draft) && <NotesSearch />}
+    {posts.length > 0 && <a class="text-link" href="#browse-notes">Browse topics <span aria-hidden="true">↓</span></a>}
+    <a class="text-link" href={sitePath("rss.xml")}>Subscribe via RSS <span aria-hidden="true">↗</span></a>
+  </div>
+  {posts.length > 0 ? (
+    <div class="notes-grid">
+      <section aria-labelledby="recent-notes">
+        <SectionHeading id="recent-notes" title="Recent notes" />
+        <NoteList posts={posts.slice(0, 10)} />
+      </section>
+      <NoteTopics {groups} />
+    </div>
+  ) : (
+    <p class="notes-empty">No notes published yet.</p>
+  )}
+</Page>

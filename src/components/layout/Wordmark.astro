@@ -1,0 +1,9 @@
+---
+import { profile } from "@/site.config";
+import { sitePath } from "@/utils/paths";
+
+interface Props { class?: string }
+const { class: className } = Astro.props;
+---
+
+<a class:list={["wordmark", className]} href={sitePath("/")}>{profile.givenName} <em>{profile.familyName}</em></a>

@@ -1,0 +1,65 @@
+---
+import type { MarkdownHeading } from "astro";
+import type { CollectionEntry } from "astro:content";
+import FormattedDate from "@/components/FormattedDate.astro";
+import References from "@/components/blog/References.astro";
+import TOC from "@/components/blog/TOC.astro";
+import Tags from "@/components/ui/Tags.astro";
+import { postPath, topicPath } from "@/data/content";
+import { sitePath } from "@/utils/paths";
+import Base from "./Base.astro";
+import "katex/dist/katex.min.css";
+
+type Post = CollectionEntry<"post">;
+interface Props {
+  data: Post["data"];
+  headings: MarkdownHeading[];
+  minutes: number;
+  newer: Post | undefined;
+  older: Post | undefined;
+}
+const { data, headings, minutes, newer, older } = Astro.props;
+const article = {
+  published: data.publishDate.toISOString(),
+  updated: data.updatedDate?.toISOString(),
+  category: data.category,
+  tags: data.tags,
+};
+const contents = data.references.length
+  ? [...headings, { depth: 2, slug: "note-references", text: "References" }]
+  : headings;
+---
+
+<Base title={data.title} description={data.description} {article} noIndex={data.draft}>
+  <article class="article-layout" data-pagefind-filter="section:notes">
+    <header class="article-heading">
+      <a class="text-link" href={sitePath("notes/")} data-pagefind-ignore>← Back to notes</a>
+      <h1>{data.title}</h1>
+      <p class="article-description">{data.description}</p>
+      <div class="article-meta metadata" data-pagefind-ignore>
+        <FormattedDate date={data.publishDate} />
+        <span>{minutes} min read</span>
+        {data.updatedDate && <span>Updated <FormattedDate date={data.updatedDate} /></span>}
+        {data.category && (
+          <a class="note-category" href={topicPath("categories", data.category)}
+            data-pagefind-filter="category">{data.category}</a>
+        )}
+        {data.draft && <span class="status" data-status="draft">Draft</span>}
+      </div>
+      <Tags tags={data.tags} linked indexed />
+    </header>
+    <TOC headings={contents} />
+    <div class="article-content">
+      <div class="prose">
+        <slot />
+        <References references={data.references} />
+      </div>
+      {(newer || older) && (
+        <nav class="article-navigation" aria-label="Adjacent notes" data-pagefind-ignore="all">
+          {newer && <a href={postPath(newer.id)}><span class="metadata">← Newer note</span>{newer.data.title}</a>}
+          {older && <a href={postPath(older.id)}><span class="metadata">Older note →</span>{older.data.title}</a>}
+        </nav>
+      )}
+    </div>
+  </article>
+</Base>

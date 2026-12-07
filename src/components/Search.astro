@@ -1,0 +1,18 @@
+---
+import { sitePath } from "@/utils/paths";
+import "@/styles/blocks/search.css";
+---
+
+{import.meta.env.PROD && (
+  <>
+    <pagefind-config base-url={sitePath("/")} bundle-path={sitePath("pagefind/")}></pagefind-config>
+    <pagefind-modal-trigger class="site-search" hide-shortcut compact></pagefind-modal-trigger>
+    <pagefind-modal></pagefind-modal>
+  </>
+)}
+
+<script>
+  if (import.meta.env.PROD) {
+    void import("@pagefind/component-ui");
+  }
+</script>

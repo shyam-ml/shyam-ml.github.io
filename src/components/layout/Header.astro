@@ -1,0 +1,29 @@
+---
+import Search from "@/components/Search.astro";
+import ThemeToggle from "@/components/ThemeToggle.astro";
+import { noteTopics } from "@/data/content";
+import { menuLinks } from "@/site.config";
+import { sitePath } from "@/utils/paths";
+import Wordmark from "./Wordmark.astro";
+
+const pathname = Astro.url.pathname;
+---
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <Wordmark />
+    <nav class="site-nav" aria-label="Primary">
+      {menuLinks.map(({ path, title }) => {
+        const href = sitePath(path);
+        const current = pathname === href;
+        const inSection = path !== "/" && pathname.startsWith(href) ||
+          path === "/notes/" && noteTopics.some((section) => pathname.startsWith(sitePath(`${section}/`)));
+        return <a href={href} aria-current={current ? "page" : inSection ? "location" : undefined}>{title}</a>;
+      })}
+    </nav>
+    <div class="header-tools">
+      <Search />
+      <ThemeToggle />
+    </div>
+  </div>
+</header>

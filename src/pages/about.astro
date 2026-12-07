@@ -1,0 +1,22 @@
+---
+import ProfessionalLinks from "@/components/ui/ProfessionalLinks.astro";
+import ResearchInterests from "@/components/ui/ResearchInterests.astro";
+import SectionHeading from "@/components/ui/SectionHeading.astro";
+import Page from "@/layouts/Page.astro";
+import { profile } from "@/site.config";
+---
+
+<Page title="About" description="My research, academic background, and teaching at Missouri University of Science and Technology.">
+  <div class="editorial-grid">
+    <div>
+      {profile.biography.map(({ id, title, paragraphs }) => (
+        <section class="about-section" aria-labelledby={id}>
+          <SectionHeading {id} {title} />
+          <div class="prose">{paragraphs.map((paragraph) => <p>{paragraph}</p>)}</div>
+        </section>
+      ))}
+      <ProfessionalLinks includeCv class="about-links" />
+    </div>
+    <ResearchInterests />
+  </div>
+</Page>

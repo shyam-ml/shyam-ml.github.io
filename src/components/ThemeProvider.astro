@@ -1,0 +1,47 @@
+{/* Inlined so the theme is applied before paint. Adapted from Astro Cactus. */}
+<script is:inline>
+  (() => {
+    const preference = window.matchMedia("(prefers-color-scheme: dark)");
+    const root = document.documentElement;
+    const key = "academic-site-theme";
+    let choice;
+
+    function readChoice() {
+      try {
+        const saved = window.localStorage.getItem(key);
+        return saved === "dark" || saved === "light" ? saved : undefined;
+      } catch {
+        return choice;
+      }
+    }
+
+    function applyTheme() {
+      root.dataset.theme = choice ?? (preference.matches ? "dark" : "light");
+    }
+
+    choice = readChoice();
+    applyTheme();
+
+    document.addEventListener("theme-change", ({ detail }) => {
+      choice = detail.theme;
+      applyTheme();
+      try {
+        window.localStorage.setItem(key, choice);
+      } catch {}
+    });
+
+    preference.addEventListener("change", applyTheme);
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) {
+        choice = readChoice();
+        applyTheme();
+      }
+    });
+    window.addEventListener("storage", (event) => {
+      if (event.key === key || event.key === null) {
+        choice = readChoice();
+        applyTheme();
+      }
+    });
+  })();
+</script>

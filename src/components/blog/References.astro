@@ -1,0 +1,21 @@
+---
+import type { CollectionEntry } from "astro:content";
+
+interface Props { references: CollectionEntry<"post">["data"]["references"] }
+const { references } = Astro.props;
+---
+
+{references.length > 0 && (
+  <section class="article-references" aria-labelledby="note-references">
+    <h2 id="note-references">References</h2>
+    <ol>
+      {references.map(({ id, title, authors, year, url }) => (
+        <li id={`ref-${id}`}>
+          {authors && <>{authors}.{" "}</>}
+          {url ? <a href={url}>{title}</a> : <cite>{title}</cite>}
+          {year && <> ({year})</>}
+        </li>
+      ))}
+    </ol>
+  </section>
+)}

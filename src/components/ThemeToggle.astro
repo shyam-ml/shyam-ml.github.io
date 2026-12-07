@@ -1,0 +1,28 @@
+<theme-toggle hidden>
+  <button class="icon-button" type="button" title="Dark mode" aria-label="Dark mode" aria-pressed="false">
+    <span class="theme-icon" aria-hidden="true">◐</span>
+  </button>
+</theme-toggle>
+
+<script>
+  class ThemeToggle extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector("button");
+      if (!button) return;
+
+      const root = document.documentElement;
+      const update = () => button.setAttribute("aria-pressed", String(root.dataset.theme === "dark"));
+
+      button.addEventListener("click", () => {
+        const theme = root.dataset.theme === "dark" ? "light" : "dark";
+        document.dispatchEvent(new CustomEvent("theme-change", { detail: { theme } }));
+      });
+
+      new MutationObserver(update).observe(root, { attributeFilter: ["data-theme"] });
+      update();
+      this.hidden = false;
+    }
+  }
+
+  customElements.define("theme-toggle", ThemeToggle);
+</script>

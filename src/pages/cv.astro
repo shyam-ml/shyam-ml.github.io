@@ -1,0 +1,175 @@
+---
+import PublicationEntry from "@/components/PublicationEntry.astro";
+import SectionHeading from "@/components/ui/SectionHeading.astro";
+import { getPublications } from "@/data/content";
+import Page from "@/layouts/Page.astro";
+import { profile } from "@/site.config";
+import { sitePath } from "@/utils/paths";
+
+interface Experience {
+  title: string;
+  institution: string;
+  period: string;
+  detail?: string;
+}
+const experienceSections: { id: string; title: string; entries: Experience[] }[] = [
+  { id: "education", title: "Education", entries: profile.cv.education },
+  { id: "research", title: "Research experience", entries: profile.cv.research },
+  { id: "teaching", title: "Teaching experience", entries: profile.cv.teaching },
+  { id: "employment", title: "Professional experience", entries: profile.cv.employment },
+];
+const publications = await getPublications({ includeDrafts: false });
+const firstAuthorPapers = publications.filter(({ data }) =>
+  data.authors[0] === profile.publicationName && ["accepted", "published"].includes(data.status),
+).length;
+---
+
+<Page title="Curriculum vitae" description="Education, research, teaching, publications, and technical experience of Shyam Sundar.">
+  {profile.cv.pdfPath && (
+    <a class="text-link cv-download" slot="heading-actions" href={sitePath(profile.cv.pdfPath)} download="Shyam_PhD_CV.pdf">
+      <span class="cv-download-icon" aria-hidden="true"><span></span></span>
+      Download PDF
+    </a>
+  )}
+  <div class="cv-print-heading">
+    <h1>{profile.name}</h1>
+    <p>{profile.position}</p>
+    <p>{profile.affiliation}</p>
+  </div>
+  {experienceSections.map(({ id, title, entries }) => (
+    <section class="cv-section" aria-labelledby={id}>
+      <SectionHeading {id} {title} />
+      <ul class="entry-list" role="list">
+        {entries.map((entry) => <li class="list-entry">
+          <p class="entry-meta metadata">{entry.period}</p>
+          <div class="entry-body">
+            <h3>{entry.title}</h3>
+            <p>{entry.institution}</p>
+            {entry.detail && <p class="cv-detail">{entry.detail}</p>}
+          </div>
+        </li>)}
+      </ul>
+    </section>
+  ))}
+  {profile.cv.achievements.length > 0 && (
+    <section class="cv-section" aria-labelledby="achievements">
+      <SectionHeading id="achievements" title="Academic achievements" />
+      <ul class="prose cv-achievements">
+        {profile.cv.achievements.map((achievement) => <li>{achievement}</li>)}
+      </ul>
+    </section>
+  )}
+  {publications.length > 0 && (
+    <section class="cv-section" aria-labelledby="cv-publications">
+      <SectionHeading id="cv-publications" title="Publications">
+        <a class="text-link" href={sitePath("publications/")}>Full publication details <span aria-hidden="true">→</span></a>
+      </SectionHeading>
+      {firstAuthorPapers > 0 && (
+        <p class="cv-publications-summary">First author on {firstAuthorPapers} {firstAuthorPapers === 1 ? "paper" : "papers"} accepted or published in peer-reviewed venues.</p>
+      )}
+      <ul class="entry-list" role="list">
+        {publications.map((publication) => <li><PublicationEntry {publication} compact /></li>)}
+      </ul>
+    </section>
+  )}
+  <section class="cv-section" aria-labelledby="expertise">
+    <SectionHeading id="expertise" title="Technical expertise" />
+    <dl class="entry-list cv-expertise">
+      {profile.cv.expertise.map(({ area, skills }) => (
+        <div class="list-entry"><dt>{area}</dt><dd>{skills}</dd></div>
+      ))}
+    </dl>
+  </section>
+</Page>
+
+<style is:global>
+  .cv-download {
+    align-items: center;
+    white-space: nowrap;
+  }
+  .cv-download-icon {
+    position: relative;
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+  .cv-download-icon::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    clip-path: polygon(
+      45% 6%, 55% 6%, 55% 53%, 68% 40%, 75% 47%,
+      50% 72%, 25% 47%, 32% 40%, 45% 53%
+    );
+  }
+  .cv-download-icon > span {
+    position: absolute;
+    inset: auto 1px 1.5px;
+    height: 5px;
+    border: 1.5px solid currentColor;
+    border-top: 0;
+    border-radius: 0 0 2px 2px;
+  }
+  .cv-print-heading { display: none; }
+
+  @media print {
+    @page {
+      size: letter;
+      margin: 0.6in 0.7in;
+
+      @bottom-right {
+        content: counter(page) " / " counter(pages);
+        font: 8pt system-ui, sans-serif;
+      }
+    }
+
+    body {
+      --ink: #16181d;
+      --ink-secondary: #343840;
+      --muted: #4e5158;
+      --line: #d9d3c5;
+      --teal-text: #086a5c;
+      color-scheme: light;
+      display: block;
+      min-height: 0;
+      background: white;
+      color: var(--ink);
+      font-size: 10pt;
+      line-height: 1.4;
+    }
+    .site-header, .site-footer, .skip-link, .page-heading, .cv-section .section-heading .text-link {
+      display: none;
+    }
+    #main { width: 100%; }
+    .page-body { padding: 0; }
+    .cv-print-heading {
+      display: block;
+      padding-bottom: 11pt;
+      margin-bottom: 14pt;
+      border-bottom: 1px solid var(--line);
+    }
+    .cv-print-heading h1 { font-size: 27pt; margin-bottom: 3pt; }
+    .cv-section + .cv-section { margin-top: 13pt; }
+    .cv-section .section-heading {
+      margin-bottom: 5pt;
+      break-after: avoid;
+    }
+    .cv-section h2 { font-size: 16pt; }
+    .cv-section h3 { font-size: 11pt; }
+    .cv-section .list-entry {
+      grid-template-columns: 1.32in minmax(0, 1fr);
+      padding-block: 5pt;
+      column-gap: 10pt;
+      break-inside: avoid;
+    }
+    .cv-section .metadata { font-size: 8pt; }
+    .cv-section .entry-body p, .cv-section .entry-body .entry-venue {
+      font-size: 9.5pt;
+      margin-top: 2pt;
+    }
+    .cv-section .entry-links { font-size: 8.5pt; }
+    .cv-publications-summary { margin-bottom: 5pt; }
+    .cv-section[aria-labelledby="cv-publications"] { break-before: page; }
+  }
+</style>

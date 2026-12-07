@@ -1,0 +1,24 @@
+---
+import type { CollectionEntry } from "astro:content";
+import FormattedDate from "@/components/FormattedDate.astro";
+import Tags from "@/components/ui/Tags.astro";
+import { postPath, topicPath } from "@/data/content";
+
+interface Props {
+  post: CollectionEntry<"post">;
+}
+const { post: { id, data } } = Astro.props;
+---
+
+<article class="list-entry">
+  <div class="entry-meta metadata">
+    <FormattedDate date={data.publishDate} />
+    {data.draft && <span class="status" data-status="draft">Draft</span>}
+  </div>
+  <div class="entry-body">
+    <h3><a href={postPath(id)}>{data.title}</a></h3>
+    <p>{data.description}</p>
+    {data.category && <a class="note-category metadata" href={topicPath("categories", data.category)}>{data.category}</a>}
+    <Tags tags={data.tags} linked />
+  </div>
+</article>

@@ -1,0 +1,17 @@
+---
+import PublicationEntry from "@/components/PublicationEntry.astro";
+import ProfessionalLinks from "@/components/ui/ProfessionalLinks.astro";
+import { getPublications } from "@/data/content";
+import Page from "@/layouts/Page.astro";
+
+const publications = await getPublications();
+---
+
+<Page title="Publications" description="Papers on generative modeling and time-series anomaly detection.">
+  <ProfessionalLinks slot="heading-actions" class="heading-links" />
+  {publications.length ? (
+    <ul class="entry-list" role="list">
+      {publications.map((publication) => <li><PublicationEntry {publication} heading="h2" /></li>)}
+    </ul>
+  ) : <p class="empty-state">No publications listed yet.</p>}
+</Page>

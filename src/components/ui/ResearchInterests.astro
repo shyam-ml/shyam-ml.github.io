@@ -1,0 +1,10 @@
+---
+import { profile } from "@/site.config";
+---
+
+<section class="research-directions" aria-labelledby="research-directions">
+  <h2 class="metadata" id="research-directions">Research directions</h2>
+  <ul role="list">
+    {profile.interests.map((interest) => <li>{interest}</li>)}
+  </ul>
+</section>
