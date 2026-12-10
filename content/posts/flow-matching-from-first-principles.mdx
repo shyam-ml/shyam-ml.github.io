@@ -128,7 +128,7 @@ loss.backward()
 
 Training requires no ODE integration or backpropagation through a solver. However, under independent coupling, linear paths between random pairs $(x_0, x_1)$ intersect extensively in space-time: many pairs pass through the same $(t, x)$ with different velocities $x_1 - x_0$, whereas $v_\theta(t, x)$ outputs a single vector. The next two sections characterize the population minimizer of Equation (3) and explain why it still transports $p_0$ to $p_1$.
 
-## 3. Conditional expectation as the $L^2$ minimizer
+## 3. Conditional expectation as the L² minimizer
 
 Under squared error (assuming finite second moments), the Bayes-optimal predictor of $x_1 - x_0$ given $(t, x_t)$ is the conditional expectation
 
