@@ -1,5 +1,3 @@
-import type { AstroExpressiveCodeOptions } from "astro-expressive-code";
-
 import { profile } from "../content/profile";
 
 export { profile };
@@ -50,18 +48,3 @@ export const menuLinks = [
   { path: "/about/", title: "About" },
   { path: "/cv/", title: "CV" },
 ];
-
-// Adapted from Astro Cactus. Keep Expressive Code in sync with the site theme.
-export const expressiveCodeOptions: AstroExpressiveCodeOptions = {
-  themes: ["github-light", "github-dark"],
-  defaultProps: { wrap: true },
-  themeCssSelector: (theme) => `[data-theme="${theme.type}"]`,
-  useThemedScrollbars: false,
-  styleOverrides: {
-    borderRadius: "var(--radius)",
-    codeFontFamily: "var(--font-mono)",
-    codeFontSize: "0.875rem",
-    codePaddingInline: "1rem",
-    frames: { frameBoxShadowCssValue: "none" },
-  },
-};

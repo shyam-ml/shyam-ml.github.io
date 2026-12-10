@@ -1,0 +1,82 @@
+---
+import Figure from "../ui/Figure.astro";
+import type { Point } from "./flow-models";
+
+interface Metrics { variance: Point; gapFraction: number; slicedW1: number }
+interface Props {
+  results: {
+    evaluationCount: number;
+    target: Metrics;
+    euler: Record<string, Metrics>;
+    plots: { target: Point[]; oneStep: Point[]; thirtyTwoSteps: Point[] };
+  };
+}
+const { results } = Astro.props;
+const panels = [
+  { name: "Target samples", samples: results.plots.target, generated: false },
+  { name: "Trained model, 1 step", samples: results.plots.oneStep, generated: true },
+  { name: "Trained model, 32 steps", samples: results.plots.thirtyTwoSteps, generated: true },
+];
+const rows = [
+  { name: "Second target draw", data: results.target },
+  ...Object.entries(results.euler).map(([steps, data]) => ({ name: `Euler, ${steps} ${steps === "1" ? "step" : "steps"}`, data })),
+];
+const px = (x: number) => 31 + (x + 4) * 21;
+const py = (y: number) => 67 - y * 21;
+const xticks = [-4, -2, 0, 2, 4];
+const yticks = [-2, 0, 2];
+const percentage = (value: number) => `${(value * 100).toFixed(1)}%`;
+---
+
+<Figure id="trained-samples" caption="Samples from the trained network, starting from the same base noise in both model panels. One Euler step collapses samples near the target mean, matching the exact field; 32 steps recover both clusters. Each panel plots 320 points.">
+  <div class="sample-panels">
+    {panels.map(({ name, samples, generated }) => (
+      <div class="sample-panel" data-generated={generated}>
+        <p>{name}</p>
+        <svg viewBox="0 0 214 153" role="img" aria-label={`${name}, scatter plot of x₁ against x₂`}>
+          <rect x="31" y="13" width="168" height="108" />
+          {xticks.map(tick => (
+            <g><line x1={px(tick)} x2={px(tick)} y1="13" y2="121" /><text x={px(tick)} y="135" text-anchor="middle">{tick}</text></g>
+          ))}
+          {yticks.map(tick => (
+            <g><line x1="31" x2="199" y1={py(tick)} y2={py(tick)} /><text x="26" y={py(tick) + 3} text-anchor="end">{tick}</text></g>
+          ))}
+          <text x="115" y="149" text-anchor="middle">x₁</text>
+          <text x="10" y="67" text-anchor="middle" transform="rotate(-90 10 67)">x₂</text>
+          {samples.filter(([x, y]) => Math.abs(x) <= 4 && Math.abs(y) <= 54 / 21).map(([x, y]) => (
+            <circle cx={px(x)} cy={py(y)} r="1.6" />
+          ))}
+        </svg>
+      </div>
+    ))}
+  </div>
+</Figure>
+
+<div class="article-scroll article-scroll--table" tabindex="0" role="region" aria-label="Training experiment results">
+  <table>
+    <caption>Metrics computed on {results.evaluationCount.toLocaleString("en-US")} samples per row, including 32-direction sliced Wasserstein-1 distance to a reference target draw. The first row compares two independent draws from the target distribution to show the finite-sample floor.</caption>
+    <thead>
+      <tr><th scope="col">Samples</th><th scope="col">Var(x₁)</th><th scope="col">Gap (|x₁| &lt; 0.5)</th><th scope="col">Sliced W₁</th></tr>
+    </thead>
+    <tbody>
+      {rows.map(({ name, data }) => (
+        <tr><th scope="row">{name}</th><td>{data.variance[0].toFixed(3)}</td><td>{percentage(data.gapFraction)}</td><td>{data.slicedW1.toFixed(3)}</td></tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .sample-panels { --flow-teal: #008972; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; }
+  :global(:root[data-theme="dark"]) .sample-panels { --flow-teal: #23b39b; }
+  .sample-panel { min-width: 0; }
+  .sample-panel p { color: var(--ink); font-size: 0.83rem; font-weight: 600; text-align: center; }
+  svg { display: block; width: 100%; max-width: 240px; margin-inline: auto; }
+  svg rect, svg line { fill: none; stroke: var(--line); stroke-width: 0.8; }
+  svg text { fill: var(--muted); font: 10px var(--font-mono); }
+  svg circle { fill: var(--muted); opacity: 0.55; }
+  [data-generated="true"] svg circle { fill: var(--flow-teal); opacity: 0.65; }
+  table { min-width: 30rem; }
+  caption { padding-bottom: 0.45rem; color: var(--muted); font-size: 0.85rem; text-align: left; }
+  @media (max-width: 35rem) { .sample-panels { grid-template-columns: 1fr; } }
+</style>

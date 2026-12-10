@@ -3,10 +3,10 @@ import type { Element, Root } from "hast";
 // Keep wide article content scrollable without making the whole page overflow.
 export function rehypeArticle() {
   return (tree: Root) => {
-    function visit(parent: Root | Element) {
+    function visit(parent: Pick<Root, "children">) {
       parent.children = parent.children.map((child) => {
+        if ("children" in child) visit(child);
         if (child.type !== "element") return child;
-        visit(child);
 
         const isTable = child.tagName === "table";
         const classes = child.properties.className;

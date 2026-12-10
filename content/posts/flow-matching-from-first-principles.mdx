@@ -1,0 +1,320 @@
+---
+title: Flow Matching from First Principles
+description: From probability transport to continuous-time generative modeling.
+publishDate: 2026-12-09
+category: machine learning
+tags: [flow matching, generative modeling, probability transport, ordinary differential equations]
+references:
+  - id: lipman
+    title: Flow Matching for Generative Modeling
+    authors: Yaron Lipman, Ricky T. Q. Chen, Heli Ben-Hamu, Maximilian Nickel, and Matt Le
+    year: 2023
+    url: https://arxiv.org/abs/2210.02747
+  - id: tong
+    title: Improving and Generalizing Flow-Based Generative Models with Minibatch Optimal Transport
+    authors: Alexander Tong, Kilian Fatras, Nikolay Malkin, Guillaume Huguet, Yanlei Zhang, Jarrid Rector-Brooks, Guy Wolf, and Yoshua Bengio
+    year: 2024
+    url: https://arxiv.org/abs/2302.00482
+  - id: liu
+    title: "Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow"
+    authors: Xingchao Liu, Chengyue Gong, and Qiang Liu
+    year: 2023
+    url: https://arxiv.org/abs/2209.03003
+  - id: chen
+    title: Neural Ordinary Differential Equations
+    authors: Ricky T. Q. Chen, Yulia Rubanova, Jesse Bettencourt, and David Duvenaud
+    year: 2018
+    url: https://arxiv.org/abs/1806.07366
+  - id: benamou-brenier
+    title: A Computational Fluid Mechanics Solution to the Monge-Kantorovich Mass Transfer Problem
+    authors: Jean-David Benamou and Yann Brenier
+    year: 2000
+    url: https://doi.org/10.1007/s002110050002
+  - id: song
+    title: Score-Based Generative Modeling through Stochastic Differential Equations
+    authors: Yang Song, Jascha Sohl-Dickstein, Diederik P. Kingma, Abhishek Kumar, Stefano Ermon, and Ben Poole
+    year: 2021
+    url: https://arxiv.org/abs/2011.13456
+---
+
+import { Code } from "astro-expressive-code/components";
+import Disclosure from "@/components/blog/Disclosure.astro";
+import FlowDemo from "@/components/blog/FlowDemo.astro";
+import FlowExperiment from "@/components/blog/FlowExperiment.astro";
+import trainingCode from "./flow-matching/example.py?raw";
+import trainingCodeUrl from "./flow-matching/example.py?url&no-inline";
+import results from "./flow-matching/results.json";
+
+Much of my PhD research has involved applying flow matching to time-series anomaly detection. In this note, I want to revisit one of the fundamental ideas behind the method: why regression against conditional velocities recovers a valid marginal transport field.
+
+Continuous-time generative models map a simple base distribution $p_0$ (typically standard Gaussian noise) to a target data distribution $p_1$ by integrating a time-dependent velocity field $u_t(x)$ from $t = 0$ to $t = 1$.
+
+<FlowDemo kind="flow" id="noise-to-data" caption="Gaussian noise samples at t = 0 transported along the velocity field (gray arrows) to the target distribution at t = 1. Use the controls to step through time or switch targets. All interactive figures in this note evaluate the exact marginal velocity field for Gaussian-mixture targets in closed form rather than a trained network." />
+
+A flow matching model approximates this velocity field with a neural network $v_\theta(t, x)$. Rather than simulating an ODE inside the training loop, conditional flow matching trains $v_\theta$ by regressing onto analytically known velocities along simple per-pair paths. Below, we work through that derivation, examine what governs numerical sampling accuracy, and verify the behavior on a small PyTorch experiment.
+
+## 1. Probability transport along an ODE
+
+Given an initial sample $x_0 \sim p_0 = \mathcal N(0, I)$, a time-dependent velocity field $u_t(x)$ defines trajectories $x_t$ via the ordinary differential equation (ODE):
+
+$$
+\frac{\mathrm d x_t}{\mathrm d t} = u_t(x_t). \tag{1}
+$$
+
+Integrating Equation (1) from $t = 0$ to $t = 1$ pushes the base distribution $p_0$ forward to a terminal distribution, which we want to match the data distribution $p_1$. This is the continuous normalizing flow (CNF) formulation of [Chen et al.](#ref-chen); flow matching provides a simulation-free objective for training it.
+
+When $u_t$ is regular enough for Equation (1) to admit unique global solutions on $[0, 1]$—for example, continuous in $t$ and locally Lipschitz in $x$ with at most linear growth—two structural properties follow:
+
+- **Determinism and invertibility.** The flow map $\psi_t(x_0) = x_t$ is uniquely determined and invertible on $[0, 1]$: integrating backward from $t = 1$ to $t = 0$ maps samples back to their base coordinates.
+- **Non-crossing trajectories.** Distinct trajectories cannot intersect at the same time $t$, since a point $(t, x)$ has a single velocity $u_t(x)$ and a unique solution passing through it. Trajectories may still pass through the same spatial location $x$ at different times.
+
+Under the flow, the marginal density $p_t$ evolves by conservation of probability mass according to the **continuity equation**:
+
+$$
+\partial_t p_t(x) = -\nabla \cdot \bigl(p_t(x)\, u_t(x)\bigr). \tag{2}
+$$
+
+The vector field $p_t(x)\,u_t(x)$ is the **probability flux**. Because $\partial_t p_t$ depends on $u_t$ only through the divergence of this flux, distinct velocity fields that induce the same flux—or fluxes differing by a divergence-free field—correspond to the same density evolution. Conditional flow matching exploits this structure directly.
+
+<Disclosure summary="Derivation of the continuity equation">
+
+For a smooth bounded region $A \subset \mathbb R^d$ with outward unit normal $n$ on $\partial A$, probability mass inside $A$ changes only via flux across $\partial A$. Assuming $p_t$ and $u_t$ are continuously differentiable, the divergence theorem gives
+
+$$
+\frac{\mathrm d}{\mathrm dt}\int_A p_t\,\mathrm dx
+= -\int_{\partial A} p_t\, u_t\cdot n\,\mathrm dS
+= -\int_A \nabla\cdot(p_t u_t)\,\mathrm dx.
+$$
+
+Because this holds for every smooth region $A$, the integrands agree pointwise, giving Equation (2). Expanding $\nabla \cdot (p_t u_t)$ along a trajectory $x_t$ where $p_t(x_t) > 0$ yields the instantaneous change-of-variables identity ([Chen et al.](#ref-chen)):
+
+$$
+\frac{\mathrm d}{\mathrm dt}\log p_t(x_t) = -\nabla\cdot u_t(x_t).
+$$
+
+Positive divergence reduces log-density along a trajectory as volume expands, while negative divergence increases it as volume contracts. Existence and uniqueness of solutions to Equation (1) require standard ODE regularity on $u_t$, such as continuity in $t$ and local Lipschitz continuity in $x$ with linear growth ([Lipman et al.](#ref-lipman); [Tong et al.](#ref-tong)).
+
+</Disclosure>
+
+## 2. Conditional flow matching
+
+If a target marginal velocity field $u_t$ generating a path $p_t$ from $p_0$ to $p_1$ were known in closed form, training $v_\theta$ would be direct $L^2$ regression with $t \sim \mathcal U[0, 1]$ and $x_t \sim p_t$:
+
+$$
+\mathcal L_{\mathrm{FM}}(\theta) = \mathbb E_{t,\,x_t \sim p_t}\,\bigl\|v_\theta(t, x_t) - u_t(x_t)\bigr\|^2.
+$$
+
+In practice, neither $p_t$ nor $u_t$ is tractable directly. Conditional flow matching avoids computing $u_t$ by constructing simple paths conditioned on endpoint pairs. Under **independent endpoint coupling**, $(x_0, x_1) \sim p_0 \otimes p_1$, the simplest choice is linear interpolation:
+
+$$
+x_t = (1 - t)\, x_0 + t\, x_1, \qquad \frac{\mathrm d x_t}{\mathrm d t} = x_1 - x_0.
+$$
+
+Regressing $v_\theta(t, x_t)$ directly onto the constant conditional velocity $x_1 - x_0$ gives the **conditional flow matching** objective:
+
+$$
+\mathcal L_{\mathrm{CFM}}(\theta) = \mathbb E_{t,\,(x_0, x_1) \sim p_0 \otimes p_1}\,\bigl\|v_\theta(t, x_t) - (x_1 - x_0)\bigr\|^2. \tag{3}
+$$
+
+[Lipman et al.](#ref-lipman) introduced conditional flow matching by conditioning on $x_1$ with Gaussian conditional probability paths; [Tong et al.](#ref-tong) generalized the framework to arbitrary endpoint couplings $q(x_0, x_1)$, and [Liu et al.](#ref-liu) studied the same linear-interpolant regression under the name *rectified flow*. For a batch `x1` of shape `(B, d)`, one training step takes five lines of PyTorch:
+
+```python
+x0 = torch.randn_like(x1)
+t = torch.rand(len(x1), 1)
+xt = (1 - t) * x0 + t * x1
+loss = (model(xt, t) - (x1 - x0)).square().sum(dim=1).mean()
+loss.backward()
+```
+
+Training requires no ODE integration or backpropagation through a solver. However, under independent coupling, linear paths between random pairs $(x_0, x_1)$ intersect extensively in space-time: many pairs pass through the same $(t, x)$ with different velocities $x_1 - x_0$, whereas $v_\theta(t, x)$ outputs a single vector. The next two sections characterize the population minimizer of Equation (3) and explain why it still transports $p_0$ to $p_1$.
+
+## 3. Conditional expectation as the $L^2$ minimizer
+
+Under squared error (assuming finite second moments), the Bayes-optimal predictor of $x_1 - x_0$ given $(t, x_t)$ is the conditional expectation
+
+$$
+u_t(x) = \mathbb E\bigl[\,x_1 - x_0 \bigm| x_t = x\,\bigr], \tag{4}
+$$
+
+defined $p_t$-almost everywhere. At each $(t, x)$, Equation (4) averages the conditional velocities of all endpoint pairs whose linear path passes through $x$ at time $t$.
+
+<FlowDemo kind="probe" id="velocity-average" caption="Click or drag among the training points to move the probe, and adjust t with the slider. Left: interpolated training points at time t for the two-cluster target; arrows inside the probe show individual target velocities x₁ − x₀. Right: those target velocities plotted in velocity space. The filled dot is their empirical mean, gray segments show the residuals relative to that mean, and the ring is the exact conditional expectation from Equation (4)." />
+
+Three qualitative features appear across $(t, x)$:
+
+- **Small $t$.** Because $x_t$ is close to noise $x_0$, the posterior $p(x_1 \mid x_t = x)$ assigns substantial weight to both clusters, so $u_t(x)$ points toward the overall target mean rather than either mode.
+- **Large $t$.** Near a mode, the posterior concentrates on pairs terminating in that mode, so the target velocities align closely with their conditional mean.
+- **Nonzero residual variance.** Except in degenerate or non-crossing couplings, multiple endpoint pairs pass through each neighborhood, so the conditional distribution of $x_1 - x_0$ given $(t, x_t)$ retains strictly positive variance.
+
+Writing $u = u_t(x_t)$, the conditional flow matching loss decomposes orthogonally into the marginal regression error plus the **conditional velocity variance**:
+
+$$
+\mathcal L_{\mathrm{CFM}}(\theta)
+= \underbrace{\mathbb E\,\bigl\|v_\theta(t, x_t) - u\bigr\|^2}_{\mathcal L_{\mathrm{FM}}(\theta)}
++ \underbrace{\mathbb E\,\bigl\|(x_1 - x_0) - u\bigr\|^2}_{\text{conditional variance, independent of }\theta}. \tag{5}
+$$
+
+Because the conditional variance term does not depend on $\theta$, both objectives share the same population minimizer and, under standard conditions for differentiating under the expectation, the same population gradient: $\nabla_\theta \mathcal L_{\mathrm{CFM}}(\theta) = \nabla_\theta \mathcal L_{\mathrm{FM}}(\theta)$ ([Lipman et al., Theorem 2](#ref-lipman); [Tong et al., Theorem 3.2](#ref-tong)).
+
+Two practical consequences follow from the variance term. First, $\mathcal L_{\mathrm{CFM}}(\theta)$ does not approach zero even at the global optimum; in Section 6, the conditional variance floor is approximately 3.20, and the trained model's held-out loss sits right at that value. Second, while the variance term vanishes from the *population* gradient, it directly contributes to **stochastic gradient variance** during minibatch optimization—one reason couplings with lower conditional velocity variance often train faster.
+
+<Disclosure summary="Proof of the loss decomposition">
+
+Let $V = x_1 - x_0$ and $u = \mathbb E[V \mid t, x_t]$, assuming $\mathbb E[\|V\|^2] < \infty$ and $\mathbb E[\|v_\theta(t, x_t)\|^2] < \infty$. Writing $v_\theta(t, x_t) - V = (v_\theta(t, x_t) - u) + (u - V)$ and expanding the squared norm yields Equation (5) plus the cross term $2\,\mathbb E[(v_\theta(t, x_t) - u)\cdot(u - V)]$. By the tower property, conditioning on $(t, x_t)$ fixes $v_\theta(t, x_t) - u$ while $\mathbb E[u - V \mid t, x_t] = 0$, so the cross term is zero. Because the law of $(t, x_t, V)$ does not depend on $\theta$, differentiating under the expectation gives $\nabla_\theta \mathcal L_{\mathrm{CFM}}(\theta) = \nabla_\theta \mathcal L_{\mathrm{FM}}(\theta)$.
+
+</Disclosure>
+
+## 4. Flux preservation and marginal equivalence
+
+Returning to Equation (2), the marginal density $p_t$ changes according to the divergence of the probability flux $p_t u_t$. Multiplying Equation (4) by $p_t(x)$ gives
+
+$$
+p_t(x)\,u_t(x) = p_t(x)\,\mathbb E\bigl[\,x_1 - x_0 \bigm| x_t = x\,\bigr],
+$$
+
+so the flux of the averaged field $u_t$ equals the net flux of the ensemble of linear training paths passing through $x$ at time $t$. Consequently, $(p_t, u_t)$ satisfies the continuity equation ([Lipman et al., Theorem 1](#ref-lipman); [Tong et al., Theorem 3.1](#ref-tong)).
+
+Satisfying the continuity equation is necessary, and when the continuity equation (or equivalently the ODE in Equation (1)) has a **unique** solution starting from $p_0$—for instance, when $u_t$ is locally Lipschitz in $x$ with linear growth, or under weaker DiPerna–Lions regularity conditions—the pushforward distribution of the ODE flow must coincide with $p_t$ for all $t \in [0, 1]$, and in particular reaches $p_1$ at $t = 1$.
+
+In one dimension, plotting position against time makes the contrast between crossing conditional paths and non-crossing marginal trajectories visible directly.
+
+<FlowDemo kind="spacetime" id="crossing-paths" caption="One-dimensional Gaussian noise (t = 0) transported to a target mixture (t = 1). Red: linear training paths between independent noise–data pairs. Teal: trajectories of the exact marginal velocity field from the same starting points. Shading indicates the density at each time. Drag horizontally to move the time cursor. Back-to-back histograms compare 3,000 samples along the linear paths (left) and 3,000 samples along the marginal flow (right) against the exact marginal density (outline)." />
+
+Although the red linear paths cross repeatedly, the teal ODE trajectories never cross. At every time $t$, however, the two ensembles share the same marginal distribution $p_t$. What changes is the coupling between endpoints: in one dimension, because unique ODE trajectories preserve spatial order, the marginal flow induces the monotone rearrangement between $p_0$ and $p_1$ rather than the independent pairing used during training, even though the intermediate trajectories are curved.
+
+<Disclosure summary="Weak continuity equation and closed-form field">
+
+Let $f \in C_c^\infty(\mathbb R^d)$ be a smooth, compactly supported test function. Differentiating along each linear path $x_t = (1 - t)x_0 + t x_1$ and applying the tower property by conditioning on $x_t$ gives
+
+$$
+\frac{\mathrm d}{\mathrm dt}\,\mathbb E[f(x_t)]
+= \mathbb E\bigl[\nabla f(x_t)\cdot (x_1 - x_0)\bigr]
+= \mathbb E\bigl[\nabla f(x_t)\cdot u_t(x_t)\bigr].
+$$
+
+Because the right-hand side depends on the process only through the marginal law $p_t$ and the field $u_t$, the pair $(p_t, u_t)$ solves the continuity equation in the weak (distributional) sense—even when individual conditional paths are moving point masses without densities. Integrating by parts recovers Equation (2) when $p_t$ and $u_t$ are smooth. Uniqueness of solutions to the continuity equation is the step that guarantees equivalence: if $u_t$ is sufficiently regular for Equation (1) to define a unique global flow $\psi_t$, then $(\psi_t)_\# p_0$ is the unique weak solution starting from $p_0$, so $(\psi_t)_\# p_0 = p_t$ for all $t \in [0, 1]$.
+
+**Closed-form field for Gaussian mixtures.** Suppose $x_1$ is drawn from a mixture with component label $z \sim q(z)$, where $x_1 \mid z \sim \mathcal N(m_z, \sigma_z^2 I)$ with $\sigma_z > 0$, independently of $x_0 \sim \mathcal N(0, I)$. By Bayes' rule, Equation (4) decomposes as a posterior-weighted average of per-component conditional velocities ([Lipman et al., Theorem 1](#ref-lipman); [Tong et al., Theorem 3.1](#ref-tong)):
+
+$$
+u_t(x) = \sum_z \underbrace{\frac{q(z)\, p_t(x \mid z)}{p_t(x)}}_{\text{posterior weight}}\, u_t(x \mid z).
+$$
+
+Conditioned on $z$, $(x_t, x_1 - x_0)$ is jointly Gaussian, with $x_t \mid z \sim \mathcal N\bigl(t m_z,\, s_z^2(t) I\bigr)$ where $s_z^2(t) = (1 - t)^2 + t^2\sigma_z^2$, and Gaussian conditioning yields
+
+$$
+u_t(x \mid z) = m_z + \frac{t\sigma_z^2 - (1 - t)}{s_z^2(t)}\,(x - t m_z).
+$$
+
+Because $\sigma_z > 0$, $s_z^2(t) > 0$ and $p_t(x) > 0$ everywhere on $[0, 1] \times \mathbb R^d$, so $u_t$ is smooth and globally well-posed. All interactive figures in this note evaluate this exact expression.
+
+</Disclosure>
+
+## 5. Sampling and numerical integration error
+
+Sampling draws fresh noise $x_0 \sim p_0$ and integrates Equation (1) from $t = 0$ to $t = 1$ with a numerical ODE solver. Forward Euler uses $N$ uniform steps of size $h = 1/N$:
+
+$$
+x_{k+1} = x_k + h\, v_\theta(t_k, x_k), \qquad t_k = k h.
+$$
+
+Each Euler step requires one neural network evaluation (NFE), so $N$ directly sets the sampling cost.
+
+<FlowDemo kind="steps" id="euler-steps" caption="Forward Euler integration of the exact marginal field, starting from N = 1. Gray dots are target samples and teal dots are Euler endpoints at t = 1. Dark polylines show discrete Euler steps for a subset of trajectories alongside the corresponding high-resolution RK4 paths (dashed)." />
+
+Under independent coupling, $x_1$ is independent of $x_0$, so at $t = 0$ Equation (4) reduces to $u_0(x_0) = \mathbb E[x_1] - x_0$. A single Euler step ($h = 1$) therefore yields $x_0 + u_0(x_0) = \mathbb E[x_1]$ for every initial point, collapsing all samples onto the target mean.
+
+With more steps, the numerical trajectory tracks the curvature of the marginal flow: under independent coupling, trajectories initially move toward the global mean and separate into modes only at larger $t$ as the posterior $p(x_1 \mid x_t)$ sharpens. For a smooth, Lipschitz field $u_t$, forward Euler has local truncation error $O(h^2)$ per step (proportional to the trajectory acceleration $\ddot x_t = \partial_t u_t + (D_x u_t) u_t$) and global discretization error $O(h) = O(1/N)$ over $[0, 1]$, with constants that depend on trajectory curvature and the Lipschitz constant of $u_t$. Higher-order methods (such as midpoint, Heun, or RK4) improve the convergence order in $h$ when the field is smooth, at the cost of additional network evaluations per step.
+
+## 6. A PyTorch example
+
+To verify how a trained network behaves relative to the exact field, we train a three-hidden-layer SiLU MLP on the two-cluster Gaussian mixture (`mean = (±1.8, 0)`, `std = 0.45`) using independent coupling and linear interpolation, then sample with forward Euler. The core model, loss, training loop, and sampler are shown below:
+
+```python
+model = nn.Sequential(
+    nn.Linear(3, 128), nn.SiLU(),
+    nn.Linear(128, 128), nn.SiLU(),
+    nn.Linear(128, 128), nn.SiLU(),
+    nn.Linear(128, 2),
+)
+optimizer = torch.optim.Adam(model.parameters(), lr=0.002)
+
+def matching_loss(model, count):
+    x0 = torch.randn(count, 2)
+    x1 = sample_target(count)
+    t = torch.rand(count, 1)
+    xt = (1 - t) * x0 + t * x1
+    prediction = model(torch.cat((xt, t), dim=1))
+    return (prediction - (x1 - x0)).square().sum(dim=1).mean()
+
+for _ in range(2500):
+    optimizer.zero_grad(set_to_none=True)
+    loss = matching_loss(model, count=512)
+    loss.backward()
+    optimizer.step()
+
+@torch.inference_mode()
+def sample_euler(model, x0, steps):
+    h = 1 / steps
+    x = x0.clone()
+    for step in range(steps):
+        t = x.new_full((len(x), 1), step * h)
+        x = x + h * model(torch.cat((x, t), dim=1))
+    return x
+```
+
+<Disclosure summary="Complete runnable script (example.py)">
+
+The full CPU-runnable script below includes the target sampler, fixed seeds, evaluation metrics, and JSON export (<a href={trainingCodeUrl} download="example.py">download example.py</a>):
+
+```sh
+python example.py --output results.json
+```
+
+<Code code={trainingCode} lang="python" title="example.py" />
+
+</Disclosure>
+
+<FlowExperiment results={results} />
+
+The trained network reproduces the behavior of the exact marginal field: one Euler step collapses samples near the target mean (`Var(x₁) = 0.018`, with 99.0% of points in `|x₁| < 0.5`), whereas 32 steps recover both modes (`Var(x₁) = 3.331`, close to the exact target variance of 3.4425). The held-out CFM loss is {results.heldOutLoss.toFixed(2)}, within one standard error (±0.06 for {results.evaluationCount.toLocaleString("en-US")} samples) of the exact conditional variance floor of 3.20 from Equation (5).
+
+Increasing the step count from 32 to 128 slightly improves the marginal variance and gap fraction (2.2% to 1.8%), while the sliced $W_1$ distance plateaus near 0.10 (above the 0.051 finite-sample reference floor). Beyond roughly 32 steps, residual sample error is dominated by approximation error in $v_\theta$ rather than ODE discretization error.
+
+## 7. Extensions and connections
+
+### Straighter trajectories via optimal transport couplings
+
+The trajectory curvature in Section 5 arises from independent coupling. Any joint coupling $q(x_0, x_1)$ with marginals $p_0$ and $p_1$ yields a valid conditional flow matching objective, provided the induced marginal field is regular enough to determine a unique flow. Choosing a coupling that pairs nearby endpoints reduces path crossings and lowers both trajectory curvature and conditional velocity variance.
+
+In one dimension, for continuous $p_0$, the unique coupling minimizing $\mathbb E[\|x_1 - x_0\|^2]$ is the monotone (quantile-sorted) pairing $x_1 = F_1^{-1}(F_0(x_0))$. Its linear interpolants do not cross, so the conditional expectation in Equation (4) is degenerate at each $(t, x)$ and the marginal flow coincides with the straight conditional paths.
+
+<FlowDemo kind="spacetime" id="sorted-pairing" title="Sorted pairing: non-crossing straight paths" initial={{ pairing: "sorted" }} caption="The one-dimensional transport diagram from Section 4 under quantile-sorted pairing. Because the linear paths never cross, the marginal flow coincides with them, so a single Euler step integrates the exact field with zero discretization error. Switch pairing back to random to compare." />
+
+Minimizing $\mathbb E[\|x_1 - x_0\|^2]$ over couplings $q \in \Pi(p_0, p_1)$ is the **quadratic ($W_2$) optimal transport** problem (assuming finite second moments). When $p_0$ is absolutely continuous, the $W_2$-optimal map gives constant-speed linear interpolants that minimize the kinetic energy $\int_0^1 \mathbb E[\|u_t(x_t)\|^2]\,\mathrm dt$ among all flows connecting $p_0$ to $p_1$ ([Benamou and Brenier](#ref-benamou-brenier)). Because solving exact optimal transport across a full dataset is computationally prohibitive in high dimensions, [Tong et al.](#ref-tong) approximate it by solving discrete optimal transport within each training minibatch. Minibatch OT is biased relative to the population optimal plan at finite batch size, but in practice it produces straighter paths and lower gradient variance than independent coupling.
+
+### Rectified flow
+
+[Liu et al.](#ref-liu) straighten trajectories iteratively instead of solving an optimal transport problem up front. Because the marginal flow $\psi_1$ induces a deterministic coupling $(x_0, \psi_1(x_0))$ with non-increasing transport cost under any convex cost, retraining with linear interpolations on simulated pairs $(x_0, \psi_1(x_0))$—a procedure called *reflow*—yields straighter trajectories, and the process can be repeated. The recipe of Sections 2–6 corresponds to the first round. In practice, because each reflow stage fits samples generated by an approximate network and solver, approximation and discretization errors can accumulate across rounds.
+
+### Connection to diffusion models and probability-flow ODEs
+
+Score-based diffusion models corrupt data through a forward Itô SDE, $\mathrm d x_s = b_s(x_s)\,\mathrm ds + g_s\,\mathrm dw_s$, with drift $b_s$, state-independent scalar noise schedule $g_s$, and time $s$ running from data to noise. Rewriting the Fokker–Planck equation as a continuity equation yields the **probability-flow ODE** ([Song et al.](#ref-song)),
+
+$$
+\frac{\mathrm d x_s}{\mathrm ds} = b_s(x_s) - \tfrac{1}{2} g_s^2 \nabla_x \log p_s(x_s),
+$$
+
+which preserves the same marginal densities $p_s$ under standard regularity and uniqueness conditions (for state-dependent matrix diffusion $G_s(x)$, an extra divergence term $-\tfrac{1}{2}\nabla \cdot (G_s G_s^\top)$ enters; sampling integrates the ODE backward in $s$). When $b_s$ is affine in $x$, the forward transition kernels $p_s(x \mid x_1)$ are Gaussian, so Gaussian conditional flow matching reproduces the same marginal probability path up to time reparameterization, and the marginal velocity and score are linearly related. Flow matching avoids parameterizing the dynamics through $\nabla_x \log p_s(x)$ and applies directly to arbitrary source distributions $p_0$ and non-Gaussian conditional paths.
+
+### Practical caveats
+
+- **Off-support drift.** The network $v_\theta$ is supervised only along the support of $p_t$. Model or discretization errors can push trajectories into low-density regions where $v_\theta$ is unconstrained.
+- **Approximation error vs. discretization error.** Increasing the number of solver steps reduces numerical integration error relative to $v_\theta$, but cannot remove error from $v_\theta \neq u_t$, as seen in Section 6.
+- **Singularities for finite datasets.** A smooth flow cannot map a continuous base distribution onto an empirical sum of point masses in finite time: under linear interpolation with discrete data points, the exact marginal velocity field becomes singular as $t \to 1$. In practice, finite network capacity, stochastic optimization, or adding small target noise ($\sigma_{\min} > 0$, as in [Lipman et al.](#ref-lipman)) regularizes the learned field.
+
+## Summary
+
+1. A regular velocity field $u_t$ transports $p_0$ to $p_1$ via the ODE $\dot x_t = u_t(x_t)$, with marginal density evolving according to the continuity equation $\partial_t p_t = -\nabla \cdot (p_t u_t)$.
+2. Regressing $v_\theta(t, x_t)$ onto conditional velocities $x_1 - x_0$ differs from regressing onto the marginal conditional expectation $u_t(x) = \mathbb E[x_1 - x_0 \mid x_t = x]$ only by an irreducible conditional velocity variance term, so both objectives have the same population gradient.
+3. Because $u_t$ matches the net probability flux of the conditional paths, it satisfies the continuity equation for $p_t$; under standard uniqueness conditions, integrating $u_t$ recovers $p_t$ at every $t \in [0, 1]$ even though the resulting ODE trajectories differ from the crossing training interpolants.

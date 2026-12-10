@@ -5,7 +5,7 @@ import FormattedDate from "@/components/FormattedDate.astro";
 import References from "@/components/blog/References.astro";
 import TOC from "@/components/blog/TOC.astro";
 import Tags from "@/components/ui/Tags.astro";
-import { postPath, topicPath } from "@/data/content";
+import { postPath } from "@/data/content";
 import { sitePath } from "@/utils/paths";
 import Base from "./Base.astro";
 import "katex/dist/katex.min.css";
@@ -32,7 +32,7 @@ const contents = data.references.length
 
 <Base title={data.title} description={data.description} {article} noIndex={data.draft}>
   <article class="article-layout" data-pagefind-filter="section:notes">
-    <header class="article-heading">
+    <header class="article-heading" data-pagefind-filter={data.category ? `category:${data.category}` : undefined}>
       <a class="text-link" href={sitePath("notes/")} data-pagefind-ignore>← Back to notes</a>
       <h1>{data.title}</h1>
       <p class="article-description">{data.description}</p>
@@ -40,10 +40,6 @@ const contents = data.references.length
         <FormattedDate date={data.publishDate} />
         <span>{minutes} min read</span>
         {data.updatedDate && <span>Updated <FormattedDate date={data.updatedDate} /></span>}
-        {data.category && (
-          <a class="note-category" href={topicPath("categories", data.category)}
-            data-pagefind-filter="category">{data.category}</a>
-        )}
         {data.draft && <span class="status" data-status="draft">Draft</span>}
       </div>
       <Tags tags={data.tags} linked indexed />

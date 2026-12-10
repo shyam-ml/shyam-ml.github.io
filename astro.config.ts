@@ -11,7 +11,7 @@ import expressiveCode from "astro-expressive-code";
 import rehypeKatex from "rehype-katex";
 import remarkMath from "remark-math";
 
-import { expressiveCodeOptions, profile } from "./src/site.config";
+import { profile } from "./src/site.config";
 import { rehypeArticle } from "./src/utils/rehype-article";
 
 const previewOrigin = "https://portfolio.example";
@@ -36,7 +36,7 @@ export default defineConfig({
   devToolbar: { enabled: false },
   integrations: [
     publicPdfGuard(),
-    expressiveCode(expressiveCodeOptions),
+    expressiveCode(),
     mdx(),
     sitemap({ filter: (url) => !url.endsWith("/404/") }),
   ],
