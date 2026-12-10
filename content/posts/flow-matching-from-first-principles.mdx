@@ -63,7 +63,7 @@ $$
 
 Integrating Equation (1) from $t = 0$ to $t = 1$ pushes the base distribution $p_0$ forward to a terminal distribution, which we want to match the data distribution $p_1$. This is the continuous normalizing flow (CNF) formulation of [Chen et al.](#ref-chen); flow matching provides a simulation-free objective for training it.
 
-When $u_t$ is regular enough for Equation (1) to admit unique global solutions on $[0, 1]$—for example, continuous in $t$ and locally Lipschitz in $x$ with at most linear growth—two structural properties follow:
+When $u_t$ is regular enough for Equation (1) to admit unique global solutions on $[0, 1]$ (for example, continuous in $t$ and locally Lipschitz in $x$ with at most linear growth), two structural properties follow.
 
 - **Determinism and invertibility.** The flow map $\psi_t(x_0) = x_t$ is uniquely determined and invertible on $[0, 1]$: integrating backward from $t = 1$ to $t = 0$ maps samples back to their base coordinates.
 - **Non-crossing trajectories.** Distinct trajectories cannot intersect at the same time $t$, since a point $(t, x)$ has a single velocity $u_t(x)$ and a unique solution passing through it. Trajectories may still pass through the same spatial location $x$ at different times.
@@ -74,7 +74,7 @@ $$
 \partial_t p_t(x) = -\nabla \cdot \bigl(p_t(x)\, u_t(x)\bigr). \tag{2}
 $$
 
-The vector field $p_t(x)\,u_t(x)$ is the **probability flux**. Because $\partial_t p_t$ depends on $u_t$ only through the divergence of this flux, distinct velocity fields that induce the same flux—or fluxes differing by a divergence-free field—correspond to the same density evolution. Conditional flow matching exploits this structure directly.
+The vector field $p_t(x)\,u_t(x)$ is the **probability flux**. Because $\partial_t p_t$ depends on $u_t$ only through the divergence of this flux, distinct velocity fields induce the same density evolution if their fluxes coincide or differ by a divergence-free field. Conditional flow matching exploits this structure directly.
 
 <Disclosure summary="Derivation of the continuity equation">
 
@@ -156,7 +156,7 @@ $$
 
 Because the conditional variance term does not depend on $\theta$, both objectives share the same population minimizer and, under standard conditions for differentiating under the expectation, the same population gradient: $\nabla_\theta \mathcal L_{\mathrm{CFM}}(\theta) = \nabla_\theta \mathcal L_{\mathrm{FM}}(\theta)$ ([Lipman et al., Theorem 2](#ref-lipman); [Tong et al., Theorem 3.2](#ref-tong)).
 
-Two practical consequences follow from the variance term. First, $\mathcal L_{\mathrm{CFM}}(\theta)$ does not approach zero even at the global optimum; in Section 6, the conditional variance floor is approximately 3.20, and the trained model's held-out loss sits right at that value. Second, while the variance term vanishes from the *population* gradient, it directly contributes to **stochastic gradient variance** during minibatch optimization—one reason couplings with lower conditional velocity variance often train faster.
+Two practical consequences follow from the variance term. First, $\mathcal L_{\mathrm{CFM}}(\theta)$ can remain positive even at the global optimum. In Section 6, the conditional variance floor is approximately 3.20, and the trained model's held-out loss is close to that value. Second, the variance term vanishes from the *population* gradient and contributes to **stochastic gradient variance** during minibatch optimization. This helps explain why couplings with lower conditional velocity variance often train faster.
 
 <Disclosure summary="Proof of the loss decomposition">
 
@@ -174,7 +174,7 @@ $$
 
 so the flux of the averaged field $u_t$ equals the net flux of the ensemble of linear training paths passing through $x$ at time $t$. Consequently, $(p_t, u_t)$ satisfies the continuity equation ([Lipman et al., Theorem 1](#ref-lipman); [Tong et al., Theorem 3.1](#ref-tong)).
 
-Satisfying the continuity equation is necessary, and when the continuity equation (or equivalently the ODE in Equation (1)) has a **unique** solution starting from $p_0$—for instance, when $u_t$ is locally Lipschitz in $x$ with linear growth, or under weaker DiPerna–Lions regularity conditions—the pushforward distribution of the ODE flow must coincide with $p_t$ for all $t \in [0, 1]$, and in particular reaches $p_1$ at $t = 1$.
+Satisfying the continuity equation is necessary. When the continuity equation (or equivalently the ODE in Equation (1)) has a **unique** solution starting from $p_0$, the pushforward distribution of the ODE flow must coincide with $p_t$ for all $t \in [0, 1]$ and reaches $p_1$ at $t = 1$. Uniqueness can follow, for instance, when $u_t$ is locally Lipschitz in $x$ with linear growth, or under weaker DiPerna–Lions regularity conditions.
 
 In one dimension, plotting position against time makes the contrast between crossing conditional paths and non-crossing marginal trajectories visible directly.
 
@@ -192,7 +192,7 @@ $$
 = \mathbb E\bigl[\nabla f(x_t)\cdot u_t(x_t)\bigr].
 $$
 
-Because the right-hand side depends on the process only through the marginal law $p_t$ and the field $u_t$, the pair $(p_t, u_t)$ solves the continuity equation in the weak (distributional) sense—even when individual conditional paths are moving point masses without densities. Integrating by parts recovers Equation (2) when $p_t$ and $u_t$ are smooth. Uniqueness of solutions to the continuity equation is the step that guarantees equivalence: if $u_t$ is sufficiently regular for Equation (1) to define a unique global flow $\psi_t$, then $(\psi_t)_\# p_0$ is the unique weak solution starting from $p_0$, so $(\psi_t)_\# p_0 = p_t$ for all $t \in [0, 1]$.
+Because the right-hand side depends on the process only through the marginal law $p_t$ and the field $u_t$, the pair $(p_t, u_t)$ solves the continuity equation in the weak (distributional) sense, including when individual conditional paths are moving point masses without densities. Integrating by parts recovers Equation (2) when $p_t$ and $u_t$ are smooth. Uniqueness of solutions to the continuity equation guarantees equivalence. If $u_t$ is sufficiently regular for Equation (1) to define a unique global flow $\psi_t$, then $(\psi_t)_\# p_0$ is the unique weak solution starting from $p_0$, so $(\psi_t)_\# p_0 = p_t$ for all $t \in [0, 1]$.
 
 **Closed-form field for Gaussian mixtures.** Suppose $x_1$ is drawn from a mixture with component label $z \sim q(z)$, where $x_1 \mid z \sim \mathcal N(m_z, \sigma_z^2 I)$ with $\sigma_z > 0$, independently of $x_0 \sim \mathcal N(0, I)$. By Bayes' rule, Equation (4) decomposes as a posterior-weighted average of per-component conditional velocities ([Lipman et al., Theorem 1](#ref-lipman); [Tong et al., Theorem 3.1](#ref-tong)):
 
@@ -295,7 +295,7 @@ Minimizing $\mathbb E[\|x_1 - x_0\|^2]$ over couplings $q \in \Pi(p_0, p_1)$ is 
 
 ### Rectified flow
 
-[Liu et al.](#ref-liu) straighten trajectories iteratively instead of solving an optimal transport problem up front. Because the marginal flow $\psi_1$ induces a deterministic coupling $(x_0, \psi_1(x_0))$ with non-increasing transport cost under any convex cost, retraining with linear interpolations on simulated pairs $(x_0, \psi_1(x_0))$—a procedure called *reflow*—yields straighter trajectories, and the process can be repeated. The recipe of Sections 2–6 corresponds to the first round. In practice, because each reflow stage fits samples generated by an approximate network and solver, approximation and discretization errors can accumulate across rounds.
+[Liu et al.](#ref-liu) straighten trajectories by iteratively retraining on simulated endpoint pairs. The marginal flow $\psi_1$ induces a deterministic coupling $(x_0, \psi_1(x_0))$ with non-increasing transport cost under any convex cost. Retraining with linear interpolations on those pairs is called *reflow*. It yields straighter trajectories, and the process can be repeated. The recipe of Sections 2–6 corresponds to the first round. In practice, because each reflow stage fits samples generated by an approximate network and solver, approximation and discretization errors can accumulate across rounds.
 
 ### Connection to diffusion models and probability-flow ODEs
 
