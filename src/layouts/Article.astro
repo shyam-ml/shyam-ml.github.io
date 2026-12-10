@@ -2,8 +2,10 @@
 import type { MarkdownHeading } from "astro";
 import type { CollectionEntry } from "astro:content";
 import FormattedDate from "@/components/FormattedDate.astro";
+import Comments from "@/components/blog/Comments.astro";
 import References from "@/components/blog/References.astro";
 import TOC from "@/components/blog/TOC.astro";
+import ViewCount from "@/components/blog/ViewCount.astro";
 import Tags from "@/components/ui/Tags.astro";
 import { postPath } from "@/data/content";
 import { sitePath } from "@/utils/paths";
@@ -39,6 +41,7 @@ const contents = data.references.length
       <div class="article-meta metadata" data-pagefind-ignore>
         <FormattedDate date={data.publishDate} />
         <span>{minutes} min read</span>
+        <ViewCount path={Astro.url.pathname} enabled={!data.draft} />
         {data.updatedDate && <span>Updated <FormattedDate date={data.updatedDate} /></span>}
         {data.draft && <span class="status" data-status="draft">Draft</span>}
       </div>
@@ -50,6 +53,7 @@ const contents = data.references.length
         <slot />
         <References references={data.references} />
       </div>
+      <Comments enabled={!data.draft} />
       {(newer || older) && (
         <nav class="article-navigation" aria-label="Adjacent notes" data-pagefind-ignore="all">
           {newer && <a href={postPath(newer.id)}><span class="metadata">← Newer note</span>{newer.data.title}</a>}

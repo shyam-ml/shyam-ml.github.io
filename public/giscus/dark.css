@@ -1,0 +1,114 @@
+/* Custom Giscus dark theme matching the editorial dark palette in src/styles/global.css. */
+main {
+  --primary-default: 60, 194, 171;
+
+  --color-prettylights-syntax-comment: #8d8f95;
+  --color-prettylights-syntax-constant: #79c0ff;
+  --color-prettylights-syntax-entity: #d2a8ff;
+  --color-prettylights-syntax-storage-modifier-import: #ecebe6;
+  --color-prettylights-syntax-entity-tag: #3cc2ab;
+  --color-prettylights-syntax-keyword: #ff6b4f;
+  --color-prettylights-syntax-string: #a5d6ff;
+  --color-prettylights-syntax-variable: #ffa657;
+  --color-prettylights-syntax-brackethighlighter-unmatched: #ff6b4f;
+  --color-prettylights-syntax-invalid-illegal-text: #ecebe6;
+  --color-prettylights-syntax-invalid-illegal-bg: #8e1519;
+  --color-prettylights-syntax-carriage-return-text: #ecebe6;
+  --color-prettylights-syntax-carriage-return-bg: #b62324;
+  --color-prettylights-syntax-string-regexp: #3cc2ab;
+  --color-prettylights-syntax-markup-list: #f2cc60;
+  --color-prettylights-syntax-markup-heading: #3cc2ab;
+  --color-prettylights-syntax-markup-italic: #ecebe6;
+  --color-prettylights-syntax-markup-bold: #ecebe6;
+  --color-prettylights-syntax-markup-deleted-text: #ffdcd7;
+  --color-prettylights-syntax-markup-deleted-bg: #4d1914;
+  --color-prettylights-syntax-markup-inserted-text: #a9efe1;
+  --color-prettylights-syntax-markup-inserted-bg: #11352f;
+  --color-prettylights-syntax-markup-changed-text: #ffdfb6;
+  --color-prettylights-syntax-markup-changed-bg: #4a260a;
+  --color-prettylights-syntax-markup-ignored-text: #c6c5bf;
+  --color-prettylights-syntax-markup-ignored-bg: #1b4b43;
+  --color-prettylights-syntax-meta-diff-range: #d2a8ff;
+  --color-prettylights-syntax-brackethighlighter-angle: #8d8f95;
+  --color-prettylights-syntax-sublimelinter-gutter-mark: #686b73;
+  --color-prettylights-syntax-constant-other-reference-link: #3cc2ab;
+
+  --color-btn-text: #ecebe6;
+  --color-btn-bg: #1b1d22;
+  --color-btn-border: #686b73;
+  --color-btn-shadow: 0 1px 0 rgb(0 0 0 / 25%);
+  --color-btn-inset-shadow: inset 0 1px 0 rgb(236 235 230 / 4%);
+  --color-btn-hover-bg: #23262d;
+  --color-btn-hover-border: #8d8f95;
+  --color-btn-active-bg: rgba(var(--primary-default), 0.18);
+  --color-btn-active-border: #3cc2ab;
+  --color-btn-selected-bg: rgba(var(--primary-default), 0.14);
+
+  --color-btn-primary-text: #111215;
+  --color-btn-primary-bg: #ecebe6;
+  --color-btn-primary-border: #ecebe6;
+  --color-btn-primary-shadow: 0 1px 0 rgb(0 0 0 / 20%);
+  --color-btn-primary-inset-shadow: inset 0 1px 0 rgb(255 255 255 / 10%);
+  --color-btn-primary-hover-bg: #c6c5bf;
+  --color-btn-primary-hover-border: #c6c5bf;
+  --color-btn-primary-selected-bg: #ecebe6;
+  --color-btn-primary-selected-shadow: inset 0 1px 0 rgb(0 0 0 / 20%);
+  --color-btn-primary-disabled-text: rgb(17 18 21 / 65%);
+  --color-btn-primary-disabled-bg: rgb(236 235 230 / 45%);
+  --color-btn-primary-disabled-border: rgb(236 235 230 / 45%);
+
+  --color-action-list-item-default-hover-bg: rgb(141 143 149 / 16%);
+  --color-segmented-control-bg: #17191d;
+  --color-segmented-control-button-bg: #1b1d22;
+  --color-segmented-control-button-selected-border: #686b73;
+
+  --color-fg-default: #ecebe6;
+  --color-fg-muted: #c6c5bf;
+  --color-fg-subtle: #8d8f95;
+  --color-canvas-default: #111215;
+  --color-canvas-overlay: #1b1d22;
+  --color-canvas-inset: #1b1d22;
+  --color-canvas-subtle: #17191d;
+  --color-border-default: #2d3037;
+  --color-border-muted: #2d3037;
+  --color-neutral-muted: rgb(141 143 149 / 18%);
+
+  --color-accent-fg: #3cc2ab;
+  --color-accent-emphasis: #3cc2ab;
+  --color-accent-muted: rgba(var(--primary-default), 0.35);
+  --color-accent-subtle: rgba(var(--primary-default), 0.12);
+
+  --color-success-fg: #3cc2ab;
+  --color-attention-fg: #d29922;
+  --color-attention-muted: rgb(210 153 34 / 38%);
+  --color-attention-subtle: rgb(210 153 34 / 15%);
+  --color-danger-fg: #ff6b4f;
+  --color-danger-muted: rgb(255 107 79 / 40%);
+  --color-danger-subtle: rgb(255 107 79 / 14%);
+
+  --color-primer-shadow-inset: inset 0 1px 0 rgb(0 0 0 / 25%);
+  --color-scale-gray-7: #1b1d22;
+  --color-scale-blue-8: rgba(var(--primary-default), 0.18);
+
+  /*! Extensions from @primer/css/alerts/flash.scss */
+  --color-social-reaction-bg-hover: var(--color-scale-gray-7);
+  --color-social-reaction-bg-reacted-hover: var(--color-scale-blue-8);
+}
+
+main .pagination-loader-container {
+  background-image: url("https://github.com/images/modules/pulls/progressive-disclosure-line-dark.svg");
+}
+
+main .gsc-loading-image {
+  background-image: url("https://github.githubassets.com/images/mona-loading-dark.gif");
+}
+
+.gsc-comment-box,
+.gsc-comment,
+.gsc-reply-box {
+  border-radius: 10px;
+}
+
+.gsc-comment:not(.gsc-reply-box) .gsc-replies {
+  border-radius: 0 0 10px 10px;
+}

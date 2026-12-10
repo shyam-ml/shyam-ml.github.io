@@ -1,0 +1,48 @@
+---
+import { engagementConfig } from "@/site.config";
+import { goatcounterOrigin } from "@/utils/engagement";
+
+interface Props {
+  enabled?: boolean;
+}
+
+const { enabled = true } = Astro.props;
+const origin = import.meta.env.PROD && enabled
+  ? goatcounterOrigin(engagementConfig.goatcounter.siteCode)
+  : undefined;
+---
+
+{origin && (
+  <script is:inline define:vars={{ origin }}>
+    (() => {
+      const host = window.location.hostname.toLowerCase();
+      if (
+        !host ||
+        host === "localhost" ||
+        host === "127.0.0.1" ||
+        host === "0.0.0.0" ||
+        host === "::1" ||
+        host === "[::1]" ||
+        host.endsWith(".local") ||
+        host.endsWith(".localhost")
+      ) {
+        return;
+      }
+
+      window.goatcounter = {
+        ...window.goatcounter,
+        path: (p) => {
+          const clean = (p || "/").trim() || "/";
+          const withLeading = clean.startsWith("/") ? clean : `/${clean}`;
+          return withLeading.endsWith("/") ? withLeading : `${withLeading}/`;
+        },
+      };
+
+      const script = document.createElement("script");
+      script.async = true;
+      script.src = "https://gc.zgo.at/count.js";
+      script.dataset.goatcounter = `${origin}/count`;
+      document.head.appendChild(script);
+    })();
+  </script>
+)}

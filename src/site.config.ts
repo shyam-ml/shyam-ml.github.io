@@ -48,3 +48,44 @@ export const menuLinks = [
   { path: "/about/", title: "About" },
   { path: "/cv/", title: "CV" },
 ];
+
+export interface EngagementConfig {
+  goatcounter: {
+    /** Public GoatCounter site code (subdomain of goatcounter.com). Leave empty to disable. */
+    siteCode: string;
+  };
+  giscus: {
+    repo: `${string}/${string}`;
+    repoId: string;
+    category: string;
+    categoryId: string;
+    mapping: "pathname";
+    strict: boolean;
+    reactionsEnabled: boolean;
+    emitMetadata: boolean;
+    inputPosition: "top" | "bottom";
+    lang: string;
+  };
+}
+
+/**
+ * Public client-side identifiers for analytics and article discussions.
+ * Never store private API keys or tokens here; values are embedded in static HTML.
+ */
+export const engagementConfig: EngagementConfig = {
+  goatcounter: {
+    siteCode: process.env.PUBLIC_GOATCOUNTER_CODE?.trim() || "shyam-ml",
+  },
+  giscus: {
+    repo: "shyam-ml/shyam-ml.github.io",
+    repoId: "R_kgDOWJx44A",
+    category: process.env.PUBLIC_GISCUS_CATEGORY?.trim() || "Announcements",
+    categoryId: process.env.PUBLIC_GISCUS_CATEGORY_ID?.trim() || "DIC_kwDOWJx44M4DNGoa",
+    mapping: "pathname",
+    strict: true,
+    reactionsEnabled: true,
+    emitMetadata: false,
+    inputPosition: "top",
+    lang: "en",
+  },
+};

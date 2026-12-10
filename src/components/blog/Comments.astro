@@ -1,0 +1,105 @@
+---
+import { engagementConfig } from "@/site.config";
+import { isGiscusConfigured } from "@/utils/engagement";
+import { sitePath } from "@/utils/paths";
+
+interface Props {
+  enabled?: boolean;
+}
+
+const { enabled = true } = Astro.props;
+const giscus = engagementConfig.giscus;
+const active = import.meta.env.PROD && enabled && isGiscusConfigured(giscus);
+const site = Astro.site ?? Astro.url;
+const lightTheme = new URL(sitePath("giscus/light.css"), site).href;
+const darkTheme = new URL(sitePath("giscus/dark.css"), site).href;
+---
+
+{active && (
+  <section
+    class="article-discussion"
+    aria-labelledby="note-discussion"
+    data-pagefind-ignore="all"
+    data-giscus-root
+    data-repo={giscus.repo}
+    data-repo-id={giscus.repoId}
+    data-category={giscus.category}
+    data-category-id={giscus.categoryId}
+    data-mapping={giscus.mapping}
+    data-strict={giscus.strict ? "1" : "0"}
+    data-reactions-enabled={giscus.reactionsEnabled ? "1" : "0"}
+    data-emit-metadata={giscus.emitMetadata ? "1" : "0"}
+    data-input-position={giscus.inputPosition}
+    data-lang={giscus.lang}
+    data-theme-light={lightTheme}
+    data-theme-dark={darkTheme}
+  >
+    <h2 id="note-discussion">Discussion</h2>
+    <div class="giscus-mount" data-giscus-mount></div>
+    <noscript>
+      <p class="metadata">Enable JavaScript to view reactions and comments via GitHub Discussions.</p>
+    </noscript>
+  </section>
+)}
+
+<script>
+  import { isLocalHostname } from "@/utils/engagement";
+
+  const GISCUS_ORIGIN = "https://giscus.app";
+
+  function initGiscus() {
+    const root = document.querySelector<HTMLElement>("[data-giscus-root]");
+    const mount = root?.querySelector<HTMLElement>("[data-giscus-mount]");
+    if (!root || !mount) return;
+
+    if (isLocalHostname(window.location.hostname)) {
+      root.hidden = true;
+      return;
+    }
+
+    const themeForSite = () =>
+      document.documentElement.dataset.theme === "dark"
+        ? root.dataset.themeDark ?? "noborder_dark"
+        : root.dataset.themeLight ?? "noborder_light";
+
+    const syncTheme = () => {
+      const iframe = mount.querySelector<HTMLIFrameElement>("iframe.giscus-frame");
+      iframe?.contentWindow?.postMessage(
+        { giscus: { setConfig: { theme: themeForSite() } } },
+        GISCUS_ORIGIN,
+      );
+    };
+
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+
+    let syncedOnce = false;
+    window.addEventListener("message", (event) => {
+      if (syncedOnce || event.origin !== GISCUS_ORIGIN) return;
+      if (typeof event.data === "object" && event.data !== null && "giscus" in event.data) {
+        syncedOnce = true;
+        syncTheme();
+      }
+    });
+
+    const script = document.createElement("script");
+    script.src = `${GISCUS_ORIGIN}/client.js`;
+    script.async = true;
+    script.crossOrigin = "anonymous";
+    script.dataset.repo = root.dataset.repo ?? "";
+    script.dataset.repoId = root.dataset.repoId ?? "";
+    script.dataset.category = root.dataset.category ?? "";
+    script.dataset.categoryId = root.dataset.categoryId ?? "";
+    script.dataset.mapping = root.dataset.mapping ?? "pathname";
+    script.dataset.strict = root.dataset.strict ?? "1";
+    script.dataset.reactionsEnabled = root.dataset.reactionsEnabled ?? "1";
+    script.dataset.emitMetadata = root.dataset.emitMetadata ?? "0";
+    script.dataset.inputPosition = root.dataset.inputPosition ?? "top";
+    script.dataset.theme = themeForSite();
+    script.dataset.lang = root.dataset.lang ?? "en";
+    script.dataset.loading = "lazy";
+    mount.appendChild(script);
+  }
+
+  initGiscus();
+</script>

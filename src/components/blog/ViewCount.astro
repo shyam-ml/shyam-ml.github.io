@@ -1,0 +1,57 @@
+---
+import { engagementConfig } from "@/site.config";
+import { goatcounterOrigin, normalizeAnalyticsPath } from "@/utils/engagement";
+
+interface Props {
+  path: string;
+  enabled?: boolean;
+}
+
+const { path, enabled = true } = Astro.props;
+const origin = import.meta.env.PROD && enabled
+  ? goatcounterOrigin(engagementConfig.goatcounter.siteCode)
+  : undefined;
+const canonicalPath = normalizeAnalyticsPath(path);
+---
+
+{origin && (
+  <span
+    class="article-views"
+    data-view-count
+    data-endpoint={origin}
+    data-path={canonicalPath}
+    hidden
+  ></span>
+)}
+
+<script>
+  import { formatViewCount, isLocalHostname, normalizeAnalyticsPath } from "@/utils/engagement";
+
+  async function loadViewCounts() {
+    if (isLocalHostname(window.location.hostname)) return;
+
+    const elements = document.querySelectorAll<HTMLElement>("[data-view-count]");
+    for (const element of elements) {
+      const endpoint = element.dataset.endpoint;
+      const path = element.dataset.path;
+      if (!endpoint || !path) continue;
+
+      const normalized = normalizeAnalyticsPath(path);
+      const url = `${endpoint}/counter/${encodeURIComponent(normalized)}.json`;
+      try {
+        const response = await fetch(url, { credentials: "omit" });
+        if (!response.ok) continue;
+        const payload = (await response.json()) as { count?: unknown };
+        if (typeof payload.count !== "string") continue;
+        const label = formatViewCount(payload.count);
+        if (!label) continue;
+        element.textContent = label;
+        element.hidden = false;
+      } catch {
+        // Ignore blocked or offline analytics requests without disrupting the page.
+      }
+    }
+  }
+
+  void loadViewCounts();
+</script>

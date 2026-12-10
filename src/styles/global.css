@@ -656,6 +656,16 @@ a.tag:hover {
   border-top: 1px solid var(--line);
 }
 .article-references ol { margin-top: 0.65rem; }
+.article-discussion {
+  margin-top: 2.55rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.article-discussion h2 {
+  margin-bottom: 1rem;
+  font-size: clamp(1.5rem, 2.6vw, 1.85rem);
+}
+.giscus-mount { min-height: 0; }
 .article-navigation {
   display: flex;
   flex-wrap: wrap;
